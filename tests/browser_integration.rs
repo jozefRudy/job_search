@@ -953,10 +953,28 @@ async fn test_wellfound_fetch_page() {
         assert!(!first.id.is_empty(), "id required");
         assert!(!first.title.is_empty(), "title required");
         assert!(!first.company_name.is_empty(), "company_name required");
-        assert!(!first.description.is_empty(), "description required");
         assert!(first.live_start_at > 0, "live_start_at required");
 
-        let job = WellfoundScraper::hit_to_job(first);
+        // Description + skills moved to the job detail page.
+        let detail = scraper
+            .fetch_job(&page, &first.id, &first.slug)
+            .await
+            .expect("fetch_job should succeed");
+        assert!(!detail.description.is_empty(), "description required");
+
+        // JS throws on a missing job — the exception must reach Rust as Err.
+        let missing = scraper
+            .fetch_job(&page, "0", "does-not-exist")
+            .await
+            .expect_err("missing job must surface as an error");
+        let msg = format!("{missing:#}");
+        assert!(
+            msg.contains("wellfound job 0 fetch failed"),
+            "error must name the job, got: {msg}"
+        );
+        println!("missing-job error: {msg}");
+
+        let job = WellfoundScraper::hit_to_job(first, &detail);
         assert_eq!(job.platform, jobsearch::models::Platform::Wellfound);
         assert!(
             job.url.starts_with("https://wellfound.com/jobs/"),

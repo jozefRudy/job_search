@@ -13,8 +13,13 @@
 //! Build jobId→startup map from those (one startup can highlight 2+ jobs).
 //! Verified nullability (page sample, 37 jobs): remoteConfig null in ~75%
 //! (→ remote_kind Option), yearsExperienceMin/Max mostly null (→ Option),
-//! compensation/description/liveStartAt/title never null, startup highConcept
+//! compensation/liveStartAt/title never null, startup highConcept
 //! occasionally null (→ Option).
+//!
+//! Listing entries carry NO description (Wellfound dropped it) — description and
+//! skills come from the job detail page's `JobListing:<id>` entry, fetched once
+//! per new job via `fetch_job.js`.
+//!
 //! Job URL format: `https://wellfound.com/jobs/<id>-<slug>`.
 //! Pagination: `?page=N` (1-based, ~40/page); stop when a page yields no jobs.
 
@@ -25,15 +30,17 @@ use crate::models::{Data, NewJob, Platform, WellfoundJobDetail, classify_languag
 use crate::platforms::{FetchState, PlatformClient};
 use crate::region::Region;
 use crate::term::CursorGuard;
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 use async_trait::async_trait;
 use chromiumoxide::Page;
 use chromiumoxide::browser::Browser;
+use chromiumoxide::error::CdpError;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use tokio::time::{Duration, sleep};
 
 const FETCH_PAGE_JS: &str = include_str!("wellfound/fetch_page.js");
+const FETCH_JOB_JS: &str = include_str!("wellfound/fetch_job.js");
 const CONFIG_PLACEHOLDER: &str = "__CONFIG__";
 
 /// Listings are ordered by liveStartAt desc; older than this is not worth
@@ -102,7 +109,6 @@ pub struct RawWellfoundJob {
     pub id: String,
     pub title: String,
     pub slug: String,
-    pub description: String,
     /// "$135k – $175k • 0.05% – 0.25%"
     pub compensation: Option<String>,
     /// "full-time"
@@ -137,6 +143,28 @@ pub struct WellfoundPage {
     #[serde(default)]
     pub end: bool,
     pub error: Option<String>,
+}
+
+/// One job detail page: description (markdown) + skills from `JobListing:<id>`.
+#[derive(Debug, Deserialize)]
+pub struct FetchedJob {
+    pub description: String,
+    pub skills: Vec<String>,
+}
+
+/// A thrown JS `Error` arrives as the whole `ExceptionDetails` Debug dump;
+/// keep only the thrown message's first line.
+fn js_error_message(err: &CdpError) -> String {
+    let CdpError::JavascriptException(details) = err else {
+        return err.to_string();
+    };
+    details
+        .exception
+        .as_ref()
+        .and_then(|obj| obj.description.as_deref())
+        .and_then(|d| d.lines().next())
+        .unwrap_or(&details.text)
+        .to_string()
 }
 
 pub struct WellfoundScraper {
@@ -186,6 +214,24 @@ impl WellfoundScraper {
         Ok(result)
     }
 
+    /// Fetch `https://wellfound.com/jobs/<id>-<slug>` and extract description +
+    /// skills from its Apollo state. Bail on error — a job without description
+    /// must not be stored (callers cannot distinguish that from a site change).
+    pub async fn fetch_job(&self, page: &Page, id: &str, slug: &str) -> Result<FetchedJob> {
+        let config = serde_json::json!({
+            "id": id,
+            "url": format!("https://wellfound.com/jobs/{id}-{slug}"),
+        });
+        let js = FETCH_JOB_JS.replace(CONFIG_PLACEHOLDER, &config.to_string());
+        let evaluated = page
+            .evaluate(js.as_str())
+            .await
+            .map_err(|e| anyhow!("wellfound job {id} fetch failed: {}", js_error_message(&e)))?;
+        evaluated
+            .into_value()
+            .map_err(|e| anyhow!("wellfound job {id} fetch failed: {e}"))
+    }
+
     /// Map a raw job to a `Job`: external_id = id,
     /// url = https://wellfound.com/jobs/{id}-{slug},
     /// NOTE: remote flag stays `hit.remote` — correctness now guaranteed by
@@ -195,7 +241,7 @@ impl WellfoundScraper {
     /// company = company_name, remote = remote,
     /// raw = Data::Wellfound { detail }.
     #[must_use]
-    pub fn hit_to_job(hit: &RawWellfoundJob) -> NewJob {
+    pub fn hit_to_job(hit: &RawWellfoundJob, detail: &FetchedJob) -> NewJob {
         let created_at = DateTime::from_timestamp(hit.live_start_at, 0).unwrap_or_else(Utc::now);
         NewJob {
             platform: Platform::Wellfound,
@@ -207,9 +253,9 @@ impl WellfoundScraper {
                 .as_ref()
                 .and_then(|c| crate::models::Budget::parse(c, Some("year")))
                 .map(|b| b.to_string()),
-            tags: Vec::new(),
+            tags: detail.skills.clone(),
             raw: Data::Wellfound {
-                detail: Self::hit_to_detail(hit),
+                detail: Self::hit_to_detail(hit, detail),
             },
             company: Some(hit.company_name.clone()).filter(|c| !c.is_empty()),
             created_at,
@@ -218,9 +264,9 @@ impl WellfoundScraper {
     }
 
     #[must_use]
-    fn hit_to_detail(hit: &RawWellfoundJob) -> WellfoundJobDetail {
+    fn hit_to_detail(hit: &RawWellfoundJob, fetched: &FetchedJob) -> WellfoundJobDetail {
         WellfoundJobDetail {
-            description: hit.description.clone(),
+            description: fetched.description.clone(),
             compensation: hit.compensation.clone(),
             job_type: hit.job_type.clone(),
             location_names: hit.location_names.clone(),
@@ -286,7 +332,8 @@ impl PlatformClient for WellfoundScraper {
                     // like nofluffjobs: no re-classify, no re-mark.
                     state.inc_skipped();
                 } else {
-                    let job = Self::hit_to_job(hit);
+                    let detail = self.fetch_job(&page, &hit.id, &hit.slug).await?;
+                    let job = Self::hit_to_job(hit, &detail);
                     if !classify_language(&self.lang, &job).await? {
                         db.mark_rejected(&Platform::Wellfound, &hit.id, "non_english")
                             .await?;
@@ -408,12 +455,12 @@ mod tests {
         );
     }
 
-    // Recorded from a live /role/r/software-engineer page (Keeper listing).
+    // Recorded from a live /role/l/software-engineer/europe page (Keeper listing).
+    // NOTE: `description` is absent — live listings dropped it.
     const SAMPLE_HIT: &str = r#"{
         "id": "3317746",
         "title": "Software Engineer",
         "slug": "software-engineer",
-        "description": "Mission: Keeper is an AI-powered human-in-the-loop service.",
         "compensation": "$135k – $175k • 0.05% – 0.25%",
         "job_type": "full-time",
         "live_start_at": 1785272337,
@@ -431,12 +478,19 @@ mod tests {
         "company_logo_url": "https://photos.wellfound.com/startups/i/6809417-40854095dfa36880444ad789aa5d00c1-medium_jpg.jpg?buster=1666129847"
     }"#;
 
+    fn sample_detail() -> FetchedJob {
+        serde_json::from_str(
+            r#"{"description": "The Mission\n\nBuild things.", "skills": ["TypeScript", "PostgreSQL"]}"#,
+        )
+        .expect("sample detail deserializes")
+    }
+
     #[test]
     fn test_hit_to_job_maps_fields() {
         let hit: RawWellfoundJob =
             serde_json::from_str(SAMPLE_HIT).expect("sample hit deserializes");
-        let job = WellfoundScraper::hit_to_job(&hit);
-        assert_eq!(job.external_id, "3317746");
+        let job = WellfoundScraper::hit_to_job(&hit, &sample_detail());
+        assert_eq!(job.tags, vec!["TypeScript", "PostgreSQL"]);
         assert_eq!(job.platform, Platform::Wellfound);
         assert_eq!(
             job.url,
@@ -456,12 +510,16 @@ mod tests {
         assert_eq!(detail.years_experience_max, None);
         assert_eq!(detail.company_size.as_deref(), Some("SIZE_11_50"));
         assert!(detail.company_logo_url.is_some());
+        assert_eq!(
+            detail.description, "The Mission\n\nBuild things.",
+            "description must come from the detail page"
+        );
     }
 
     #[test]
     fn test_hit_nullable_fields_deserialize() {
         let json = r#"{
-            "id": "1", "title": "t", "slug": "s", "description": "d",
+            "id": "1", "title": "t", "slug": "s",
             "compensation": null, "job_type": "contract", "live_start_at": 1700000000,
             "location_names": [], "remote": false, "remote_kind": null,
             "accepted_remote_location_names": [],
@@ -471,8 +529,14 @@ mod tests {
             "company_high_concept": null, "company_logo_url": null
         }"#;
         let hit: RawWellfoundJob = serde_json::from_str(json).expect("all-null hit deserializes");
-        let job = WellfoundScraper::hit_to_job(&hit);
+        let job = WellfoundScraper::hit_to_job(&hit, &sample_detail());
         assert_eq!(job.budget, None);
         assert!(!job.remote);
+    }
+
+    #[test]
+    fn test_fetched_job_requires_skills_key() {
+        let raw: Result<FetchedJob, _> = serde_json::from_str(r#"{"description": "d"}"#);
+        assert!(raw.is_err(), "missing skills must not deserialize silently");
     }
 }
