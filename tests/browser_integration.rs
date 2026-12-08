@@ -796,26 +796,40 @@ async fn test_linkedin_pagination_has_next_page() {
 #[ignore = "requires Chromium browser running with CDP and reddit.com tab open"]
 async fn test_reddit_fetch_rust() {
     with_browser(60, |browser| async move {
-        let scraper = jobsearch::platforms::reddit::RedditScraper::new(patterns::llm::ChatLlm::new(
+        let scraper = jobsearch::platforms::reddit::RedditScraper::new(
+            patterns::llm::ChatLlm::new(
                 "http://127.0.0.1:9".to_owned(),
                 "unused".to_owned(),
                 "unused".to_owned(),
                 patterns::limits::ConcurrencyLimits::default(),
-            ), jobsearch::region::Region::Europe)
-            .expect("RedditScraper should be created");
+            ),
+            jobsearch::region::Region::Europe,
+        )
+        .expect("RedditScraper should be created");
         let page = browser
             .new_tab("https://www.reddit.com")
             .await
             .expect("open reddit page");
 
-        let search_url = "https://www.reddit.com/r/rust/search.json?q=Who%27s%20Hiring&restrict_sr=1&sort=top&t=all&limit=25";
-        let json = scraper
-            .fetch_json(&page, search_url)
+        let source = jobsearch::platforms::reddit::Source {
+            subreddit: "rust",
+            query: "Who's Hiring",
+            title_filter: r"(?i)who's hiring",
+        };
+        let search_url = jobsearch::platforms::reddit::RedditScraper::search_url(&source);
+        let threads = scraper
+            .fetch_threads(&page, &search_url)
             .await
             .expect("search fetch should succeed");
+        assert!(!threads.is_empty(), "search page should list threads");
+        assert!(
+            threads[0].title.to_lowercase().contains("who's hiring"),
+            "sort=new puts latest thread first: {}",
+            threads[0].title
+        );
 
-        let re = regex::Regex::new(r"(?i)who's hiring").expect("regex should compile");
-        let thread_id = jobsearch::platforms::reddit::RedditScraper::pick_megathread(&json, &re)
+        let re = regex::Regex::new(source.title_filter).expect("regex should compile");
+        let thread_id = jobsearch::platforms::reddit::RedditScraper::pick_thread(&threads, &re)
             .expect("should find a Who's Hiring thread");
         assert!(!thread_id.is_empty(), "thread id required");
 

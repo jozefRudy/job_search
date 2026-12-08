@@ -419,6 +419,6 @@ mod tests {
             text: String::new(),
             attributes: vec![],
         };
-        assert!(format_text_view_model(&tv).is_empty());
+        assert_eq!(format_text_view_model(&tv), "");
     }
 }

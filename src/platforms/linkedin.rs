@@ -518,6 +518,6 @@ mod tests {
             posted_at: 0,
         };
         let detail: LinkedInJobDetail = raw.into();
-        assert!(detail.description.is_empty());
+        assert_eq!(detail.description, "");
     }
 }

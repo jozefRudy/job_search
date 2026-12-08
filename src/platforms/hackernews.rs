@@ -133,8 +133,7 @@ impl HackerNewsScraper {
         let text = html::html_to_md(html).unwrap_or_default();
         text.lines()
             .find(|l| !l.trim().is_empty())
-            .map(str::trim)
-            .unwrap_or_default()
+            .map_or_default(str::trim)
             .to_string()
     }
 

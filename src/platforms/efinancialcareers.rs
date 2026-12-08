@@ -232,17 +232,14 @@ impl EfinancialcareersScraper {
         let description = html::html_to_md(&job.description).unwrap_or_default();
         let posted_at = DateTime::parse_from_rfc3339(&job.posted_date)
             .map_or_else(|_| Utc::now(), |dt| dt.with_timezone(&Utc));
-        let company = job.brand.map(|b| b.name).unwrap_or_default();
-        let location = job
-            .location
-            .map(|l| {
-                [l.city, l.state, l.country]
-                    .into_iter()
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            })
-            .unwrap_or_default();
+        let company = job.brand.map_or_default(|b| b.name);
+        let location = job.location.map_or_default(|l| {
+            [l.city, l.state, l.country]
+                .into_iter()
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+                .join(", ")
+        });
         let employment_type = [job.position_type, job.employment_type]
             .into_iter()
             .filter(|s| !s.is_empty())

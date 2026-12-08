@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn rrf_merge_empty_legs() {
-        assert!(rrf_merge(&[], &[]).is_empty());
+        assert_eq!(rrf_merge(&[], &[]), Vec::new());
         let merged = rrf_merge(&[], &[7]);
         assert_eq!(merged.len(), 1);
         assert_eq!(merged[0].0, 7);

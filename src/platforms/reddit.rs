@@ -1,7 +1,7 @@
 //! Reddit platform client.
 //!
 //! Fetches jobs via the user's browser session (anonymous `.json` requests
-//! get 403). Source kind: latest "Who's Hiring" megathread, top-level
+//! get 403). Source kind: latest thread matching a title filter, top-level
 //! comments = jobs (r/rust).
 
 use crate::browser::BrowserExt;
@@ -22,6 +22,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 const FETCH_JS: &str = include_str!("reddit/fetch.js");
+const SEARCH_JS: &str = include_str!("reddit/fetch_search.js");
 const JS_REQUEST_PLACEHOLDER: &str = "__REDDIT_REQUEST__";
 const MAX_TITLE_LEN: usize = 200;
 const MAX_RETRIES: u32 = 3;
@@ -50,8 +51,19 @@ struct RedditRequest {
 
 #[derive(Deserialize)]
 struct RedditResponse {
-    status: u16,
     body: Option<serde_json::Value>,
+}
+
+#[derive(Deserialize)]
+struct SearchResponse {
+    posts: Vec<RedditThread>,
+}
+
+/// A post from a Reddit search listing, in `sort=new` order.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct RedditThread {
+    pub id: String,
+    pub title: String,
 }
 
 /// Normalized job candidate parsed from a megathread comment.
@@ -105,55 +117,80 @@ impl RedditScraper {
         Ok(())
     }
 
-    /// GET `url` via FETCH_JS in the reddit tab; retry with exponential
-    /// backoff on 429 (max 3 attempts).
-    pub async fn fetch_json(&self, page: &Page, url: &str) -> Result<serde_json::Value> {
+    /// Run request JS in the reddit tab; retry with exponential backoff on 429
+    /// (max 3 attempts). `template` gets `url` substituted for the placeholder.
+    async fn fetch_eval(
+        &self,
+        page: &Page,
+        template: &str,
+        url: &str,
+        what: &str,
+    ) -> Result<serde_json::Value> {
         let request = serde_json::to_string(&RedditRequest {
             url: url.to_string(),
         })?;
-        let js = FETCH_JS.replace(JS_REQUEST_PLACEHOLDER, &request);
+        let js = template.replace(JS_REQUEST_PLACEHOLDER, &request);
 
         for attempt in 0..MAX_RETRIES {
-            let response: RedditResponse = page
+            let response: serde_json::Value = page
                 .evaluate(js.as_str())
                 .await
-                .context("reddit fetch js failed")?
+                .with_context(|| format!("{what} js failed"))?
                 .into_value()
-                .context("reddit fetch js returned unexpected shape")?;
-            match response.status {
+                .with_context(|| format!("{what} js returned unexpected shape"))?;
+            let status = response
+                .get("status")
+                .and_then(serde_json::Value::as_u64)
+                .with_context(|| format!("{what} response without status"))?;
+            match status {
                 429 => {
                     let wait = Duration::from_millis(1000 * 2_i64.pow(attempt) as u64);
                     eprintln!("    Reddit 429, retrying in {}s", wait.as_secs());
                     tokio::time::sleep(wait).await;
                 }
-                200 => {
-                    return response
-                        .body
-                        .context("reddit fetch returned 200 without body");
-                }
-                status => bail!("reddit fetch failed with status {status} for {url}"),
+                200 => return Ok(response),
+                status => bail!("{what} failed with status {status} for {url}"),
             }
         }
-        bail!("reddit fetch still rate-limited after {MAX_RETRIES} attempts for {url}")
+        bail!("{what} still rate-limited after {MAX_RETRIES} attempts for {url}")
     }
 
-    /// Pick the thread id with max created_utc among titles matching
-    /// `title_filter` regex from a `search.json` response.
+    /// GET `url` and deserialize its JSON body (comments, listings).
+    pub async fn fetch_json(&self, page: &Page, url: &str) -> Result<serde_json::Value> {
+        let response = self.fetch_eval(page, FETCH_JS, url, "reddit fetch").await?;
+        serde_json::from_value::<RedditResponse>(response)?
+            .body
+            .context("reddit fetch returned 200 without body")
+    }
+
+    /// GET the HTML search page; posts in `sort=new` order.
+    pub async fn fetch_threads(&self, page: &Page, url: &str) -> Result<Vec<RedditThread>> {
+        let response = self
+            .fetch_eval(page, SEARCH_JS, url, "reddit search")
+            .await?;
+        serde_json::from_value::<SearchResponse>(response)
+            .context("reddit search posts")
+            .map(|r| r.posts)
+    }
+
+    /// HTML search page URL for `source`; `sort=new` puts the latest thread first.
     #[must_use]
-    pub fn pick_megathread(json: &serde_json::Value, title_filter: &Regex) -> Option<String> {
-        json.pointer("/data/children")?
-            .as_array()?
+    pub fn search_url(source: &Source) -> String {
+        let q = format!(r#"title:"{}""#, source.query);
+        format!(
+            "https://www.reddit.com/r/{}/search/?q={}&restrict_sr=1&sort=new&t=all",
+            source.subreddit,
+            urlencoding::encode(&q)
+        )
+    }
+
+    /// First thread whose title matches `title_filter` (page is `sort=new`).
+    #[must_use]
+    pub fn pick_thread(threads: &[RedditThread], title_filter: &Regex) -> Option<String> {
+        threads
             .iter()
-            .filter_map(|c| {
-                let d = c.get("data")?;
-                let title = d.get("title")?.as_str()?;
-                if !title_filter.is_match(title) {
-                    return None;
-                }
-                Some((d.get("id")?.as_str()?, d.get("created_utc")?.as_f64()?))
-            })
-            .max_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(id, _)| id.to_string())
+            .find(|t| title_filter.is_match(&t.title))
+            .map(|t| t.id.clone())
     }
 
     /// Parse `/comments/{id}.json` response ([post, comments] array);
@@ -163,7 +200,7 @@ impl RedditScraper {
         json.get(1)
             .and_then(|c| c.pointer("/data/children"))
             .and_then(serde_json::Value::as_array)
-            .map(|children| {
+            .map_or_default(|children| {
                 children
                     .iter()
                     .filter(|c| c.get("kind").and_then(|k| k.as_str()) == Some("t1"))
@@ -181,8 +218,7 @@ impl RedditScraper {
                             title: body
                                 .lines()
                                 .find(|l| !l.trim().is_empty())
-                                .map(str::trim)
-                                .unwrap_or_default()
+                                .map_or_default(str::trim)
                                 .to_string(),
                             body: body.to_string(),
                             author: author.to_string(),
@@ -192,7 +228,6 @@ impl RedditScraper {
                     })
                     .collect()
             })
-            .unwrap_or_default()
     }
 
     async fn fetch_source(
@@ -203,15 +238,11 @@ impl RedditScraper {
         pause_ms: u64,
         state: &mut FetchState,
     ) -> Result<()> {
-        let url = format!(
-            "https://www.reddit.com/r/{}/search.json?q={}&restrict_sr=1&sort=top&t=all&limit=25",
-            source.subreddit,
-            urlencoding::encode(source.query)
-        );
-        let json = self.fetch_json(page, &url).await?;
+        let url = Self::search_url(source);
+        let threads = self.fetch_threads(page, &url).await?;
         let re = Regex::new(source.title_filter)?;
-        let thread_id = Self::pick_megathread(&json, &re)
-            .context("no megathread found matching title filter")?;
+        let thread_id = Self::pick_thread(&threads, &re)
+            .with_context(|| format!("no thread matching {} at {url}", source.title_filter))?;
         let url =
             format!("https://www.reddit.com/comments/{thread_id}.json?limit=500&depth=1&sort=new");
         let json = self.fetch_json(page, &url).await?;
@@ -370,21 +401,6 @@ impl PlatformClient for RedditScraper {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_parse_search_fixture_picks_latest_matching() {
-        let json: serde_json::Value =
-            serde_json::from_str(include_str!("reddit/fixtures/rust_search.json"))
-                .expect("fixture should parse");
-        let re = Regex::new(r"(?i)who's hiring").expect("regex should compile");
-        let id = RedditScraper::pick_megathread(&json, &re);
-
-        assert_eq!(
-            id.as_deref(),
-            Some("1ttbtf5"),
-            "max created_utc matching thread"
-        );
-    }
 
     #[test]
     fn test_parse_comments_fixture() {
