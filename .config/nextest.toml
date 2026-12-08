@@ -12,3 +12,12 @@ max-threads = 1
 [[profile.default.overrides]]
 filter = 'binary_id(jobsearch::browser_integration)'
 test-group = 'browser'
+
+# Embed tests share one hf-hub cache: separate test processes race on the
+# model download lock, so they take turns.
+[test-groups.embed]
+max-threads = 1
+
+[[profile.default.overrides]]
+filter = 'test(embed::tests::)'
+test-group = 'embed'
