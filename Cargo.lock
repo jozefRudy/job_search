@@ -3345,6 +3345,7 @@ dependencies = [
  "chromiumoxide",
  "chrono",
  "clap",
+ "csv",
  "directories",
  "futures",
  "hex",

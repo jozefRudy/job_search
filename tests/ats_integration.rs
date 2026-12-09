@@ -29,3 +29,23 @@ async fn downloads_all_files() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+#[tokio::test]
+#[ignore = "hits github"]
+async fn parses_cached_boards() -> anyhow::Result<()> {
+    let client = reqwest::Client::new();
+    let sha = source::head_sha(&client).await?;
+    let tmp = tempfile::tempdir()?;
+    source::download_all(&client, &sha, tmp.path()).await?;
+
+    let (boards, skipped) = source::boards(tmp.path())?;
+    assert!(boards.len() > 3000, "only {} boards", boards.len());
+    assert!(skipped > 1000, "skipped={skipped}");
+    assert!(
+        boards
+            .iter()
+            .any(|b| b.ats == jobsearch::models::Platform::Ashby),
+        "no ashby boards"
+    );
+    Ok(())
+}
