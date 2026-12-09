@@ -676,6 +676,9 @@ mod tests {
             Platform::Wellfound => Data::Wellfound {
                 detail: crate::models::WellfoundJobDetail::default(),
             },
+            Platform::Greenhouse | Platform::Ashby | Platform::Lever => Data::Ats {
+                detail: crate::models::AtsJobDetail::default(),
+            },
             Platform::Other => Data::Other {
                 detail: crate::models::OtherJobDetail::default(),
             },
