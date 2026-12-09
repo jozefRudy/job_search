@@ -254,6 +254,8 @@ async fn cmd_update(
         }
         UpdatePlatform::Ats => {
             let client = reqwest::Client::new();
+            let judge = jobsearch::platforms::ats::judge::Judge::new(&settings.typesafe)?;
+            judge.check().await?;
             let count = jobsearch::platforms::ats::board_count(&client).await?;
             println!("ats: {count} boards");
         }

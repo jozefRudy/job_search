@@ -148,3 +148,21 @@ async fn judge_decides_location_eligibility() -> anyhow::Result<()> {
     assert!(allowed[4], "Worldwide should allow Europe");
     Ok(())
 }
+
+/// The ingest gate: one probe request, before any fetching.
+#[tokio::test]
+#[ignore = "hits api.typesafe.ai, needs TYPESAFE_API_KEY"]
+async fn judge_healthcheck_passes() -> anyhow::Result<()> {
+    use jobsearch::config::TypesafeConfig;
+    use jobsearch::platforms::ats::judge::Judge;
+
+    let judge = Judge::new(&TypesafeConfig {
+        base_url: std::env::var("JOBSEARCH_TYPESAFE_BASE_URL")
+            .unwrap_or_else(|_| "https://api.typesafe.ai".to_owned()),
+        model: std::env::var("JOBSEARCH_TYPESAFE_MODEL")
+            .unwrap_or_else(|_| "jev-latest".to_owned()),
+        api_key_env: "TYPESAFE_API_KEY".to_owned(),
+    })?;
+
+    judge.check().await
+}

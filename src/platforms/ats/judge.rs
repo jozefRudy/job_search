@@ -1,6 +1,6 @@
 use crate::config::TypesafeConfig;
 use crate::region::Region;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use patterns::limits::ConcurrencyLimits;
 use patterns::systemone::{Noul, QuestionMap, SharedSystemOne, noul};
 use serde_json::json;
@@ -31,6 +31,23 @@ impl Judge {
                 ConcurrencyLimits::default(),
             ),
         })
+    }
+
+    /// Healthcheck: the model agrees on two obvious locations.
+    ///
+    /// One request, run once per ingest before any fetching, so a wrong key,
+    /// model id or response shape fails here instead of mid-pass.
+    ///
+    /// # Errors
+    /// If either probe location gets the wrong verdict.
+    pub async fn check(&self) -> Result<()> {
+        let probes = ["Remote - EU - UK", "New York, NY (Remote)", "Worldwide"];
+        let allowed = self.allowed(&probes, Region::Europe).await?;
+        ensure!(
+            allowed == [true, false, true],
+            "judge disagrees on known locations: {probes:?} -> {allowed:?}"
+        );
+        Ok(())
     }
 
     /// One answer per location string: may a candidate in `region` work there?
