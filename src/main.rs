@@ -252,6 +252,11 @@ async fn cmd_update(
                 fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
             }
         }
+        UpdatePlatform::Ats => {
+            let client = reqwest::Client::new();
+            let count = jobsearch::platforms::ats::board_count(&client).await?;
+            println!("ats: {count} boards");
+        }
         UpdatePlatform::Wellfound => {
             if settings.providers.wellfound.urls.is_empty() {
                 bail!("no URLs configured for wellfound in jobsearch.toml");
