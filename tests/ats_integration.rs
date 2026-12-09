@@ -73,3 +73,44 @@ async fn parses_latest_boards() -> anyhow::Result<()> {
 
     Ok(())
 }
+
+#[tokio::test]
+#[ignore = "hits github and the ats apis"]
+async fn fetches_boards_from_each_ats() -> anyhow::Result<()> {
+    use futures::stream::{self, StreamExt};
+    use jobsearch::platforms::ats::{self, greenhouse, source};
+
+    let clients: [&dyn ats::AtsClient; 1] = [&greenhouse::Greenhouse];
+    let client = reqwest::Client::new();
+    let sha = source::head_sha(&client).await?;
+    let tmp = tempfile::tempdir()?;
+    source::download_all(&client, &sha, tmp.path()).await?;
+    let boards = source::boards(tmp.path())?;
+
+    for ats_client in clients {
+        let jobs = stream::iter(
+            boards
+                .iter()
+                .filter(|b| b.ats == ats_client.platform())
+                .take(5),
+        )
+        .filter_map(|board| async {
+            ats_client
+                .fetch_board(&client, &board.token, &board.company)
+                .await
+                .ok()
+                .filter(|jobs: &Vec<jobsearch::models::NewJob>| !jobs.is_empty())
+        })
+        .boxed()
+        .next()
+        .await
+        .expect("no live board in the first 5");
+
+        assert!(jobs.iter().all(|j| !j.title.is_empty()));
+        assert!(jobs.iter().all(|j| j.url.starts_with("https://")));
+        assert!(jobs.iter().any(|j| !j.advert_text().trim().is_empty()));
+        assert!(jobs.iter().all(|j| j.external_id.contains(':')));
+    }
+
+    Ok(())
+}
