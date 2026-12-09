@@ -1,7 +1,7 @@
 use crate::models::Platform;
 use anyhow::{Context, Result};
 use directories::ProjectDirs;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 const REPO: &str = "colophon-group/jobseek";
@@ -114,24 +114,22 @@ fn parse_board(row: &csv::StringRecord, names: &HashMap<String, String>) -> Opti
 }
 
 /// Fetchable boards from the cached boards.csv, named from companies.csv.
-/// Second value counts rows we cannot fetch (other ATS, or no token).
-pub fn boards(dir: &Path) -> Result<(Vec<Board>, usize)> {
+/// Unsupported ATS rows are ignored and duplicate (ats, token) rows collapsed.
+pub fn boards(dir: &Path) -> Result<Vec<Board>> {
     let names: HashMap<String, String> = csv_rows(&dir.join("companies.csv"))?
         .filter_map(|row| Some((row.get(0)?.to_string(), row.get(1)?.to_string())))
         .collect();
 
-    let mut skipped = 0;
+    let mut seen = HashSet::new();
     let boards = csv_rows(&dir.join("boards.csv"))?
         .filter_map(|row| {
-            let board = parse_board(&row, &names);
-            if board.is_none() {
-                skipped += 1;
-            }
-            board
+            let board = parse_board(&row, &names)?;
+            seen.insert(format!("{}:{}", board.ats, board.token))
+                .then_some(board)
         })
         .collect();
 
-    Ok((boards, skipped))
+    Ok(boards)
 }
 
 #[cfg(test)]
@@ -153,12 +151,12 @@ mod tests {
              acme,c,https://x.example/c,ashby,\n",
         )?;
 
-        let (list, skipped) = boards(tmp.path())?;
+        let list = boards(tmp.path())?;
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].company, "Acme Ltd");
         assert_eq!(list[0].ats, Platform::Greenhouse);
         assert_eq!(list[0].token, "acmegh");
-        assert_eq!(skipped, 2);
+
         Ok(())
     }
 }
