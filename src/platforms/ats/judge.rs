@@ -41,8 +41,15 @@ impl Judge {
     /// # Errors
     /// If either probe location gets the wrong verdict.
     pub async fn check(&self) -> Result<()> {
-        let probes = ["Remote - EU - UK", "New York, NY (Remote)", "Worldwide"];
-        let allowed = self.allowed(&probes, Region::Europe).await?;
+        let probes: Vec<Vec<String>> = ["Remote - EU - UK", "New York, NY (Remote)", "Worldwide"]
+            .map(|location| vec![location.to_string()])
+            .to_vec();
+        let allowed = self
+            .allowed(
+                &probes.iter().map(Vec::as_slice).collect::<Vec<_>>(),
+                Region::Europe,
+            )
+            .await?;
         ensure!(
             allowed == [true, false, true],
             "judge disagrees on known locations: {probes:?} -> {allowed:?}"
@@ -50,8 +57,8 @@ impl Judge {
         Ok(())
     }
 
-    /// One answer per location string: may a candidate in `region` work there?
-    pub async fn allowed(&self, locations: &[&str], region: Region) -> Result<Vec<bool>> {
+    /// One answer per posting's location list: may a candidate in `region` work there?
+    pub async fn allowed(&self, locations: &[&[String]], region: Region) -> Result<Vec<bool>> {
         let mut allowed = Vec::with_capacity(locations.len());
         for chunk in locations.chunks(BATCH) {
             allowed.extend(self.ask(chunk, region).await?);
@@ -59,8 +66,8 @@ impl Judge {
         Ok(allowed)
     }
 
-    async fn ask(&self, locations: &[&str], region: Region) -> Result<Vec<bool>> {
-        let state: BTreeMap<String, &str> = locations
+    async fn ask(&self, locations: &[&[String]], region: Region) -> Result<Vec<bool>> {
+        let state: BTreeMap<String, &[String]> = locations
             .iter()
             .enumerate()
             .map(|(index, location)| (format!("q{index}"), *location))
@@ -80,7 +87,7 @@ impl Judge {
             .map(|(key, location)| {
                 let answer = answers
                     .get(key)
-                    .with_context(|| format!("no answer for {key} ({location})"))?;
+                    .with_context(|| format!("no answer for {key} ({location:?})"))?;
                 Ok(answer.noul > THRESHOLD)
             })
             .collect()

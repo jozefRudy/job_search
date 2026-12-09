@@ -256,8 +256,8 @@ async fn cmd_update(
             let client = reqwest::Client::new();
             let judge = jobsearch::platforms::ats::judge::Judge::new(&settings.typesafe)?;
             judge.check().await?;
-            let count = jobsearch::platforms::ats::board_count(&client).await?;
-            println!("ats: {count} boards");
+            jobsearch::platforms::ats::update(&client, db, &judge, settings.personal_info.location)
+                .await?;
         }
         UpdatePlatform::Wellfound => {
             if settings.providers.wellfound.urls.is_empty() {

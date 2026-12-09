@@ -115,40 +115,6 @@ async fn fetches_boards_from_each_ats() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Location eligibility from the judgement model, batched like a real run.
-#[tokio::test]
-#[ignore = "hits api.typesafe.ai, needs TYPESAFE_API_KEY"]
-async fn judge_decides_location_eligibility() -> anyhow::Result<()> {
-    use jobsearch::config::TypesafeConfig;
-    use jobsearch::platforms::ats::judge::Judge;
-    use jobsearch::region::Region;
-
-    let judge = Judge::new(&TypesafeConfig {
-        base_url: std::env::var("JOBSEARCH_TYPESAFE_BASE_URL")
-            .unwrap_or_else(|_| "https://api.typesafe.ai".to_owned()),
-        model: std::env::var("JOBSEARCH_TYPESAFE_MODEL")
-            .unwrap_or_else(|_| "jev-latest".to_owned()),
-        api_key_env: "TYPESAFE_API_KEY".to_owned(),
-    })?;
-
-    let locations = [
-        "Remote - EU - UK",
-        "London, United Kingdom",
-        "New York, NY (Remote)",
-        "Remote - Americas",
-        "Worldwide",
-    ];
-    let allowed = judge.allowed(&locations, Region::Europe).await?;
-
-    assert_eq!(allowed.len(), locations.len());
-    assert!(allowed[0], "EU - UK should allow Europe");
-    assert!(allowed[1], "London should allow Europe");
-    assert!(!allowed[2], "New York should not allow Europe");
-    assert!(!allowed[3], "Americas should not allow Europe");
-    assert!(allowed[4], "Worldwide should allow Europe");
-    Ok(())
-}
-
 /// The ingest gate: one probe request, before any fetching.
 #[tokio::test]
 #[ignore = "hits api.typesafe.ai, needs TYPESAFE_API_KEY"]
@@ -165,4 +131,63 @@ async fn judge_healthcheck_passes() -> anyhow::Result<()> {
     })?;
 
     judge.check().await
+}
+
+/// Region verdicts land on the right jobs, including the empty-location path.
+#[tokio::test]
+#[ignore = "hits api.typesafe.ai, needs TYPESAFE_API_KEY"]
+async fn with_region_marks_remote_jobs() -> anyhow::Result<()> {
+    use jobsearch::config::TypesafeConfig;
+    use jobsearch::models::{AtsJobDetail, Data, NewJob, Platform};
+    use jobsearch::platforms::ats::{judge::Judge, with_region};
+    use jobsearch::region::Region;
+
+    fn job(locations: &[&str], remote: bool) -> NewJob {
+        NewJob {
+            platform: Platform::Greenhouse,
+            external_id: format!("test:{}", locations.join(",")),
+            title: "title".to_string(),
+            url: "https://example.com/job".to_string(),
+            budget: None,
+            tags: Vec::new(),
+            raw: Data::Ats {
+                detail: AtsJobDetail {
+                    company: "Acme".to_string(),
+                    description: "description".to_string(),
+                    location_names: locations.iter().map(|l| (*l).to_string()).collect(),
+                    remote_kind: None,
+                    accepted_remote_location_names: Vec::new(),
+                },
+            },
+            company: Some("Acme".to_string()),
+            created_at: chrono::Utc::now(),
+            remote,
+        }
+    }
+
+    let judge = Judge::new(&TypesafeConfig {
+        base_url: std::env::var("JOBSEARCH_TYPESAFE_BASE_URL")
+            .unwrap_or_else(|_| "https://api.typesafe.ai".to_owned()),
+        model: std::env::var("JOBSEARCH_TYPESAFE_MODEL")
+            .unwrap_or_else(|_| "jev-latest".to_owned()),
+        api_key_env: "TYPESAFE_API_KEY".to_owned(),
+    })?;
+
+    let jobs = vec![
+        job(&["Remote - EU - UK"], true),
+        job(&["Berlin", "London"], true),
+        job(&["New York, NY (Remote)"], true),
+        job(&["Remote - Americas"], true),
+        job(&[], true),
+        job(&["Berlin"], false),
+    ];
+    let jobs = with_region(jobs, &judge, Region::Europe).await?;
+
+    let remote: Vec<bool> = jobs.iter().map(|job| job.remote).collect();
+    assert_eq!(
+        remote,
+        vec![true, true, false, false, false, false],
+        "location verdicts"
+    );
+    Ok(())
 }
