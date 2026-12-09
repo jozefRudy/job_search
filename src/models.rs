@@ -22,7 +22,9 @@ pub enum Data {
     Workatastartup { detail: WorkAtStartupJobDetail },
     Reddit { detail: RedditJobDetail },
     Wellfound { detail: WellfoundJobDetail },
-    Ats { detail: AtsJobDetail },
+    Greenhouse { detail: AtsJobDetail },
+    Ashby { detail: AtsJobDetail },
+    Lever { detail: AtsJobDetail },
     Other { detail: OtherJobDetail },
 }
 
@@ -39,7 +41,9 @@ impl Data {
             Data::Workatastartup { detail } => Some(detail.company_name.clone()),
             Data::Reddit { detail } => detail.company.clone(),
             Data::Wellfound { detail } => Some(detail.company_name.clone()),
-            Data::Ats { detail } => Some(detail.company.clone()),
+            Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
+                Some(detail.company.clone())
+            }
             Data::Upwork { .. } => None,
             Data::Other { detail } => detail.company.clone(),
         }
@@ -540,7 +544,7 @@ pub fn advert_text(title: &str, raw: &Data) -> String {
         Data::Wellfound { detail } => {
             append(&detail.description);
         }
-        Data::Ats { detail } => {
+        Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
             append(&detail.description);
         }
         Data::Other { detail } => {

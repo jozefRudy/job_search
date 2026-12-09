@@ -83,7 +83,7 @@ impl super::AtsClient for Greenhouse {
                     url: job.absolute_url,
                     budget: None,
                     tags: job.departments.into_iter().map(|d| d.name).collect(),
-                    raw: crate::models::Data::Ats {
+                    raw: crate::models::Data::Greenhouse {
                         detail: crate::models::AtsJobDetail {
                             company: job.company_name.unwrap_or_else(|| company.to_string()),
                             description: job.content.as_deref().map_or_default(html_text),

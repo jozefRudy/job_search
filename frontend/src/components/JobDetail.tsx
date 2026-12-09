@@ -204,6 +204,9 @@ export function JobDetailContent(props: { job: Job }) {
       <Show when={j.platform === "wellfound"}>
         <WellfoundDetail job={j} />
       </Show>
+      <Show when={isAts(j.raw)}>
+        <AtsDetail job={j} />
+      </Show>
       <Show when={j.raw.platform === "other"}>
         <OtherDetail job={j} />
       </Show>
@@ -223,6 +226,43 @@ export function JobDetailContent(props: { job: Job }) {
         confirmVariant="danger"
       />
     </Stack>
+  );
+}
+
+type AtsData = Extract<
+  Job["raw"],
+  { platform: "greenhouse" | "ashby" | "lever" }
+>;
+
+const isAts = (raw: Job["raw"]): raw is AtsData =>
+  raw.platform === "greenhouse" ||
+  raw.platform === "ashby" ||
+  raw.platform === "lever";
+
+export function AtsDetail(props: { job: Job }) {
+  const raw = props.job.raw;
+  if (!isAts(raw)) return null;
+  const d = raw.detail;
+  return (
+    <div class="card bg-base-200">
+      <div class="card-body">
+        <h3 class="card-title text-lg">Details</h3>
+        <Stack gap="sm">
+          <DetailList>
+            <DetailRow label="Company" value={d.company} />
+            <DetailRow label="Locations" value={d.location_names.join(", ")} />
+            <DetailRow label="Remote kind" value={d.remote_kind} />
+            <DetailRow
+              label="Remote accepted"
+              value={d.accepted_remote_location_names.join(", ")}
+            />
+          </DetailList>
+          <Show when={d.description} keyed>
+            {(text) => <MarkdownDescription label="Description" text={text} />}
+          </Show>
+        </Stack>
+      </div>
+    </div>
   );
 }
 

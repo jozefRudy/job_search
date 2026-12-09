@@ -104,7 +104,9 @@ pub async fn with_region(
 
 fn location_names(job: &crate::models::NewJob) -> Vec<String> {
     match &job.raw {
-        crate::models::Data::Ats { detail } => detail.location_names.clone(),
+        crate::models::Data::Greenhouse { detail }
+        | crate::models::Data::Ashby { detail }
+        | crate::models::Data::Lever { detail } => detail.location_names.clone(),
         _ => Vec::new(),
     }
 }

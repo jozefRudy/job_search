@@ -150,7 +150,7 @@ async fn with_region_marks_remote_jobs() -> anyhow::Result<()> {
             url: "https://example.com/job".to_string(),
             budget: None,
             tags: Vec::new(),
-            raw: Data::Ats {
+            raw: Data::Greenhouse {
                 detail: AtsJobDetail {
                     company: "Acme".to_string(),
                     description: "description".to_string(),
