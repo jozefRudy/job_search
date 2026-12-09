@@ -114,3 +114,37 @@ async fn fetches_boards_from_each_ats() -> anyhow::Result<()> {
 
     Ok(())
 }
+
+/// Location eligibility from the judgement model, batched like a real run.
+#[tokio::test]
+#[ignore = "hits api.typesafe.ai, needs TYPESAFE_API_KEY"]
+async fn judge_decides_location_eligibility() -> anyhow::Result<()> {
+    use jobsearch::config::TypesafeConfig;
+    use jobsearch::platforms::ats::judge::Judge;
+    use jobsearch::region::Region;
+
+    let judge = Judge::new(&TypesafeConfig {
+        base_url: std::env::var("JOBSEARCH_TYPESAFE_BASE_URL")
+            .unwrap_or_else(|_| "https://api.typesafe.ai".to_owned()),
+        model: std::env::var("JOBSEARCH_TYPESAFE_MODEL")
+            .unwrap_or_else(|_| "jev-latest".to_owned()),
+        api_key_env: "TYPESAFE_API_KEY".to_owned(),
+    })?;
+
+    let locations = [
+        "Remote - EU - UK",
+        "London, United Kingdom",
+        "New York, NY (Remote)",
+        "Remote - Americas",
+        "Worldwide",
+    ];
+    let allowed = judge.allowed(&locations, Region::Europe).await?;
+
+    assert_eq!(allowed.len(), locations.len());
+    assert!(allowed[0], "EU - UK should allow Europe");
+    assert!(allowed[1], "London should allow Europe");
+    assert!(!allowed[2], "New York should not allow Europe");
+    assert!(!allowed[3], "Americas should not allow Europe");
+    assert!(allowed[4], "Worldwide should allow Europe");
+    Ok(())
+}

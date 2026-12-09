@@ -9,7 +9,7 @@ strip = true
 [dependencies]
 anyhow = "1"
 libc = "0.2"
-patterns = { git = "https://github.com/jozefRudy/patterns", rev = "6a4e6152ef48351d37302777c584398863e99e59", default-features = false, features = ["llm", "embed"] }
+patterns = { git = "https://github.com/jozefRudy/patterns", rev = "bdb1ea7d3f2e80e40aa34e384449d9af8223226b", default-features = false, features = ["llm", "embed", "systemone"] }
 async-trait = "0.1"
 axum = "0.8"
 utoipa = { version = "5", features = ["axum_extras", "chrono"] }

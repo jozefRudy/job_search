@@ -2,6 +2,7 @@ use crate::models::{NewJob, Platform};
 use anyhow::Result;
 
 pub mod greenhouse;
+pub mod judge;
 pub mod source;
 
 #[async_trait::async_trait]

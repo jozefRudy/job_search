@@ -4838,7 +4838,7 @@ dependencies = [
 [[package]]
 name = "patterns"
 version = "0.1.0"
-source = "git+https://github.com/jozefRudy/patterns?rev=6a4e6152ef48351d37302777c584398863e99e59#6a4e6152ef48351d37302777c584398863e99e59"
+source = "git+https://github.com/jozefRudy/patterns?rev=bdb1ea7d3f2e80e40aa34e384449d9af8223226b#bdb1ea7d3f2e80e40aa34e384449d9af8223226b"
 dependencies = [
  "anyhow",
  "askama",
@@ -4860,7 +4860,7 @@ dependencies = [
 [[package]]
 name = "patterns-macros"
 version = "0.1.0"
-source = "git+https://github.com/jozefRudy/patterns?rev=6a4e6152ef48351d37302777c584398863e99e59#6a4e6152ef48351d37302777c584398863e99e59"
+source = "git+https://github.com/jozefRudy/patterns?rev=bdb1ea7d3f2e80e40aa34e384449d9af8223226b#bdb1ea7d3f2e80e40aa34e384449d9af8223226b"
 dependencies = [
  "proc-macro2",
  "quote",
