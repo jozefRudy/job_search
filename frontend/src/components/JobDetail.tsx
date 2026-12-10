@@ -251,11 +251,6 @@ export function AtsDetail(props: { job: Job }) {
           <DetailList>
             <DetailRow label="Company" value={d.company} />
             <DetailRow label="Locations" value={d.location_names.join(", ")} />
-            <DetailRow label="Remote kind" value={d.remote_kind} />
-            <DetailRow
-              label="Remote accepted"
-              value={d.accepted_remote_location_names.join(", ")}
-            />
           </DetailList>
           <Show when={d.description} keyed>
             {(text) => <MarkdownDescription label="Description" text={text} />}

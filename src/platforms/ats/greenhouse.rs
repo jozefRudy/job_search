@@ -88,8 +88,6 @@ impl super::AtsClient for Greenhouse {
                             company: job.company_name.unwrap_or_else(|| company.to_string()),
                             description: job.content.as_deref().map_or_default(html_text),
                             location_names: location.into_iter().collect(),
-                            remote_kind: None,
-                            accepted_remote_location_names: vec![],
                         },
                     },
                     company: Some(company.to_string()),

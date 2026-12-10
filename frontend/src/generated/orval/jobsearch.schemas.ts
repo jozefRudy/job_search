@@ -12,12 +12,9 @@ export interface ApplyRequest {
  * Normalized detail shared by all ATS boards (greenhouse/ashby/lever).
  */
 export interface AtsJobDetail {
-  accepted_remote_location_names: string[];
   company: string;
   description: string;
   location_names: string[];
-  /** @nullable */
-  remote_kind?: string | null;
 }
 
 /**

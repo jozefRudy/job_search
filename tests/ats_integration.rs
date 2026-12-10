@@ -155,8 +155,6 @@ async fn with_region_marks_remote_jobs() -> anyhow::Result<()> {
                     company: "Acme".to_string(),
                     description: "description".to_string(),
                     location_names: locations.iter().map(|l| (*l).to_string()).collect(),
-                    remote_kind: None,
-                    accepted_remote_location_names: Vec::new(),
                 },
             },
             company: Some("Acme".to_string()),

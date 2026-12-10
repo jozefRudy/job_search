@@ -63,8 +63,6 @@ pub struct AtsJobDetail {
     pub company: String,
     pub description: String,
     pub location_names: Vec<String>,
-    pub remote_kind: Option<String>,
-    pub accepted_remote_location_names: Vec<String>,
 }
 
 /// Full detail of a Wellfound job from the SSR Apollo cache
