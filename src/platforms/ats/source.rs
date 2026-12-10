@@ -92,41 +92,48 @@ fn ats_kind(s: &str) -> Option<Platform> {
     }
 }
 
-fn csv_rows(path: &Path) -> Result<impl Iterator<Item = csv::StringRecord>> {
-    Ok(csv::Reader::from_path(path)?.into_records().flatten())
+#[derive(serde::Deserialize)]
+struct CompanyRow {
+    slug: String,
+    name: String,
 }
 
-fn parse_board(row: &csv::StringRecord, names: &HashMap<String, String>) -> Option<Board> {
-    let ats = row.get(3).and_then(ats_kind)?;
-    let token = row
-        .get(4)
-        .and_then(|cfg| serde_json::from_str::<serde_json::Value>(cfg).ok())
-        .and_then(|v| v.get("token")?.as_str().map(String::from))?;
-    let company = row
-        .get(0)
-        .map(|slug| names.get(slug).cloned().unwrap_or_else(|| slug.to_string()))?;
+#[derive(serde::Deserialize)]
+struct BoardRow {
+    company_slug: String,
+    monitor_type: String,
+    monitor_config: String,
+}
 
-    Some(Board {
-        company,
-        ats,
-        token,
-    })
+fn token(config: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(config).ok()?;
+    Some(value.get("token")?.as_str()?.to_string())
 }
 
 /// Fetchable boards from the cached boards.csv, named from companies.csv.
 /// Unsupported ATS rows are ignored and duplicate (ats, token) rows collapsed.
 pub fn boards(dir: &Path) -> Result<Vec<Board>> {
-    let names: HashMap<String, String> = csv_rows(&dir.join("companies.csv"))?
-        .filter_map(|row| Some((row.get(0)?.to_string(), row.get(1)?.to_string())))
+    let names: HashMap<String, String> = csv::Reader::from_path(dir.join("companies.csv"))?
+        .deserialize()
+        .flatten()
+        .map(|row: CompanyRow| (row.slug, row.name))
         .collect();
 
     let mut seen = HashSet::new();
-    let boards = csv_rows(&dir.join("boards.csv"))?
-        .filter_map(|row| {
-            let board = parse_board(&row, &names)?;
-            seen.insert(format!("{}:{}", board.ats, board.token))
-                .then_some(board)
+    let boards = csv::Reader::from_path(dir.join("boards.csv"))?
+        .deserialize()
+        .flatten()
+        .filter_map(|row: BoardRow| {
+            Some(Board {
+                company: names
+                    .get(&row.company_slug)
+                    .cloned()
+                    .unwrap_or_else(|| row.company_slug.clone()),
+                ats: ats_kind(&row.monitor_type)?,
+                token: token(&row.monitor_config)?,
+            })
         })
+        .filter(|board| seen.insert(format!("{}:{}", board.ats, board.token)))
         .collect();
 
     Ok(boards)
