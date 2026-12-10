@@ -77,10 +77,13 @@ async fn parses_latest_boards() -> anyhow::Result<()> {
 #[tokio::test]
 #[ignore = "hits github and the ats apis"]
 async fn fetches_boards_from_each_ats() -> anyhow::Result<()> {
-    use futures::stream::{self, StreamExt};
-    use jobsearch::platforms::ats::{self, greenhouse, source};
+    use jobsearch::platforms::ats::{self, ashby, greenhouse, source};
 
-    let clients: [&dyn ats::AtsClient; 1] = [&greenhouse::Greenhouse];
+    /// Boards per client; the source carries dead ones, so a few may yield nothing.
+    const PROBE_BOARDS: usize = 5;
+    const MIN_LIVE: usize = 3;
+
+    let clients: [&dyn ats::AtsClient; 2] = [&greenhouse::Greenhouse, &ashby::Ashby];
     let client = reqwest::Client::new();
     let sha = source::head_sha(&client).await?;
     let tmp = tempfile::tempdir()?;
@@ -88,28 +91,52 @@ async fn fetches_boards_from_each_ats() -> anyhow::Result<()> {
     let boards = source::boards(tmp.path())?;
 
     for ats_client in clients {
-        let jobs = stream::iter(
-            boards
-                .iter()
-                .filter(|b| b.ats == ats_client.platform())
-                .take(5),
-        )
-        .filter_map(|board| async {
-            ats_client
+        let platform = ats_client.platform();
+        let probes: Vec<_> = boards
+            .iter()
+            .filter(|b| b.ats == platform)
+            .take(PROBE_BOARDS)
+            .collect();
+        assert_eq!(probes.len(), PROBE_BOARDS, "{platform}: too few boards");
+
+        let mut live = 0;
+        for board in probes {
+            let Ok(jobs) = ats_client
                 .fetch_board(&client, &board.token, &board.company)
                 .await
-                .ok()
-                .filter(|jobs: &Vec<jobsearch::models::NewJob>| !jobs.is_empty())
-        })
-        .boxed()
-        .next()
-        .await
-        .expect("no live board in the first 5");
-
-        assert!(jobs.iter().all(|j| !j.title.is_empty()));
-        assert!(jobs.iter().all(|j| j.url.starts_with("https://")));
-        assert!(jobs.iter().any(|j| !j.advert_text().trim().is_empty()));
-        assert!(jobs.iter().all(|j| j.external_id.contains(':')));
+            else {
+                continue;
+            };
+            if jobs.is_empty() {
+                continue;
+            }
+            live += 1;
+            let what = format!("{platform}/{}", board.token);
+            assert!(
+                jobs.iter().all(|j| !j.title.is_empty()),
+                "{what}: empty title"
+            );
+            assert!(
+                jobs.iter().all(|j| j.url.starts_with("https://")),
+                "{what}: bad url"
+            );
+            assert!(
+                jobs.iter().any(|j| !j.advert_text().trim().is_empty()),
+                "{what}: no description"
+            );
+            assert!(
+                jobs.iter().all(|j| j.external_id.contains(':')),
+                "{what}: bad external_id"
+            );
+            assert!(
+                jobs.iter().all(|j| j.platform == platform),
+                "{what}: wrong platform"
+            );
+        }
+        assert!(
+            live >= MIN_LIVE,
+            "{platform}: only {live} of {PROBE_BOARDS} probe boards yielded jobs"
+        );
     }
 
     Ok(())

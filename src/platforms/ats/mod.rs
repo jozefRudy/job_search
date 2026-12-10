@@ -3,6 +3,7 @@ use crate::term::CursorGuard;
 use anyhow::Result;
 use futures::StreamExt;
 
+pub mod ashby;
 pub mod greenhouse;
 pub mod judge;
 pub mod source;
@@ -77,21 +78,27 @@ pub async fn fetch_and_store(
     let short_sha = &sha[..sha.len().min(7)];
     eprintln!("ats: source {short_sha}, {} boards", boards.len());
 
-    let scraper = greenhouse::Greenhouse;
+    let clients: [&dyn AtsClient; 2] = [&greenhouse::Greenhouse, &ashby::Ashby];
     let cutoff = chrono::Utc::now() - chrono::Duration::days(MAX_AGE_DAYS);
-    let targets: Vec<_> = boards
+    let targets: Vec<(&dyn AtsClient, &source::Board)> = clients
         .iter()
-        .filter(|b| b.ats == scraper.platform())
+        .flat_map(|scraper| {
+            boards
+                .iter()
+                .filter(|b| b.ats == scraper.platform())
+                .map(move |b| (*scraper, b))
+        })
         .collect();
     let total = targets.len();
     let guard = CursorGuard::new();
 
     let (mut dead, mut fetched, mut new, mut existing, mut skipped) = (0, 0, 0, 0, 0);
     let mut done = 0;
-    let mut boards_stream = futures::stream::iter(targets.iter().map(|board| async move {
-        process_board(&scraper, client, db, judge, region, board, cutoff).await
-    }))
-    .buffer_unordered(BOARD_CONCURRENCY);
+    let mut boards_stream =
+        futures::stream::iter(targets.iter().map(|(scraper, board)| async move {
+            process_board(*scraper, client, db, judge, region, board, cutoff).await
+        }))
+        .buffer_unordered(BOARD_CONCURRENCY);
 
     while let Some(result) = boards_stream.next().await {
         let counts = result?;
@@ -123,7 +130,7 @@ pub async fn fetch_and_store(
 
 /// Fetch one board, keep postings inside the cutoff, store unseen jobs.
 async fn process_board(
-    scraper: &greenhouse::Greenhouse,
+    scraper: &dyn AtsClient,
     client: &reqwest::Client,
     db: &crate::db::Db,
     judge: &judge::Judge,
