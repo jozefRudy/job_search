@@ -50,9 +50,10 @@ impl std::fmt::Display for FetchSummary {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "ats: {} boards processed ({} dead) | jobs seen {}: {} within {MAX_AGE_DAYS}d ({} new, {} existing), {} old dropped",
-            self.boards,
+            "ats: {} boards ({} dead, {} live) | jobs seen {}: {} within {MAX_AGE_DAYS}d ({} new, {} existing), {} old dropped",
+            self.boards + self.dead,
             self.dead,
+            self.boards,
             self.fetched + self.skipped,
             self.fetched,
             self.new,
