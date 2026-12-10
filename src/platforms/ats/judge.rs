@@ -28,7 +28,10 @@ impl Judge {
                 cfg.base_url.trim_end_matches('/').to_string(),
                 api_key,
                 cfg.model.clone(),
-                ConcurrencyLimits::default(),
+                ConcurrencyLimits {
+                    max_concurrent_calls: super::BOARD_CONCURRENCY,
+                    ..ConcurrencyLimits::default()
+                },
             ),
         })
     }
