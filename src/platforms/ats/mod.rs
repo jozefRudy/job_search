@@ -17,6 +17,9 @@ pub trait AtsClient: Send + Sync {
     ) -> Result<Vec<NewJob>>;
 }
 
+/// Boards keep postings published long after they are filled; ignore stale ones.
+const MAX_AGE_DAYS: i64 = 60;
+
 /// Fetch every board, judge remote locations for the user's region, store unseen jobs.
 pub async fn update(
     client: &reqwest::Client,
@@ -33,6 +36,7 @@ pub async fn update(
     let scraper = greenhouse::Greenhouse;
     let (mut fetched, mut dead, mut new, mut existing) = (0, 0, 0, 0);
 
+    let cutoff = chrono::Utc::now() - chrono::Duration::days(MAX_AGE_DAYS);
     for board in boards.iter().filter(|b| b.ats == scraper.platform()) {
         let Ok(jobs) = scraper
             .fetch_board(client, &board.token, &board.company)
@@ -41,6 +45,10 @@ pub async fn update(
             dead += 1;
             continue;
         };
+        let jobs: Vec<_> = jobs
+            .into_iter()
+            .filter(|job| job.created_at > cutoff)
+            .collect();
         fetched += jobs.len();
         let jobs = with_region(jobs, judge, region).await?;
 
