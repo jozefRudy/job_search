@@ -77,13 +77,13 @@ async fn parses_latest_boards() -> anyhow::Result<()> {
 #[tokio::test]
 #[ignore = "hits github and the ats apis"]
 async fn fetches_boards_from_each_ats() -> anyhow::Result<()> {
-    use jobsearch::platforms::ats::{self, ashby, greenhouse, source};
+    use jobsearch::platforms::ats::{self, ashby, greenhouse, lever, source};
 
     /// Boards per client; the source carries dead ones, so a few may yield nothing.
     const PROBE_BOARDS: usize = 5;
     const MIN_LIVE: usize = 3;
 
-    let clients: [&dyn ats::AtsClient; 2] = [&greenhouse::Greenhouse, &ashby::Ashby];
+    let clients: [&dyn ats::AtsClient; 3] = [&greenhouse::Greenhouse, &ashby::Ashby, &lever::Lever];
     let client = reqwest::Client::new();
     let sha = source::head_sha(&client).await?;
     let tmp = tempfile::tempdir()?;

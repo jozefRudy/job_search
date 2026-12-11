@@ -6,6 +6,7 @@ use futures::StreamExt;
 pub mod ashby;
 pub mod greenhouse;
 pub mod judge;
+pub mod lever;
 pub mod source;
 
 #[async_trait::async_trait]
@@ -76,9 +77,13 @@ pub async fn fetch_and_store(
     source::download_all(client, &sha, &dir).await?;
     let boards = source::boards(&dir)?;
     let short_sha = &sha[..sha.len().min(7)];
-    eprintln!("ats: source {short_sha}, {} boards", boards.len());
+    eprintln!(
+        "ats source: {}@{short_sha}, {} boards",
+        source::REPO,
+        boards.len()
+    );
 
-    let clients: [&dyn AtsClient; 2] = [&greenhouse::Greenhouse, &ashby::Ashby];
+    let clients: [&dyn AtsClient; 3] = [&greenhouse::Greenhouse, &ashby::Ashby, &lever::Lever];
     let cutoff = chrono::Utc::now() - chrono::Duration::days(MAX_AGE_DAYS);
     let targets: Vec<(&dyn AtsClient, &source::Board)> = clients
         .iter()

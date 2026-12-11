@@ -4,7 +4,7 @@ use directories::ProjectDirs;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-const REPO: &str = "colophon-group/jobseek";
+pub const REPO: &str = "colophon-group/jobseek";
 
 /// Files the ATS ingest needs from the data repo, as repo-relative paths.
 pub const FILES: [&str; 3] = [
