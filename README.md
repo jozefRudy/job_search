@@ -81,7 +81,7 @@ jobsearch update linkedin
 jobsearch update reddit
 jobsearch update workatastartup
 jobsearch update wellfound
-jobsearch update ats # greenhouse, ashby, lever - all companies from the jobseek repo
+jobsearch update ats # greenhouse, ashby, lever
 ```
 
 ```bash
