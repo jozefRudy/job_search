@@ -16,7 +16,7 @@ Supported providers:
 - [Reddit](https://www.reddit.com/r/rust/search/?q=who%27s%20hiring) (r/rust "Who's Hiring" thread)
 - [Work at a Startup](https://www.workatastartup.com/jobs)
 - [Wellfound](https://wellfound.com/jobs)
-- ATS boards: [Greenhouse](https://www.greenhouse.com/), [Ashby](https://www.ashbyhq.com/), [Lever](https://www.lever.co/) - every company (board) in the [jobseek](https://github.com/colophon-group/jobseek) data repo
+- ATS boards: [Greenhouse](https://www.greenhouse.com/), [Ashby](https://www.ashbyhq.com/), [Lever](https://www.lever.co/) - every company (board) in the [jobseek](https://github.com/colophon-group/jobseek) repo
 
 ## Installation
 
@@ -81,8 +81,7 @@ jobsearch update linkedin
 jobsearch update reddit
 jobsearch update workatastartup
 jobsearch update wellfound
-jobsearch update ats # greenhouse, ashby, lever - all jobs from the data [repo](https://github.com/colophon-group/jobseek)
-
+jobsearch update ats # greenhouse, ashby, lever - all companies from the jobseek repo
 ```
 
 ```bash
