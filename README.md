@@ -16,7 +16,7 @@ Supported providers:
 - [Reddit](https://www.reddit.com/r/rust/search/?q=who%27s%20hiring) (r/rust "Who's Hiring" thread)
 - [Work at a Startup](https://www.workatastartup.com/jobs)
 - [Wellfound](https://wellfound.com/jobs)
-- ATS boards: [Greenhouse](https://boards-api.greenhouse.io/), [Ashby](https://api.ashbyhq.com/), [Lever](https://api.lever.co/) — every board in the [jobseek](https://github.com/colophon-group/jobseek) data repo
+- ATS boards: [Greenhouse](https://www.greenhouse.com/), [Ashby](https://www.ashbyhq.com/), [Lever](https://www.lever.co/) - every company (board) in the [jobseek](https://github.com/colophon-group/jobseek) data repo
 
 ## Installation
 
@@ -33,7 +33,7 @@ The database (`jobsearch.db`, SQLite) and vector embeddings (Lance) live in the 
 
 ### Configuration by URL, not CLI args
 
-Search customization is done **in the config file, not via command-line arguments** — by design. Each provider gets a list of `urls`; the URL parameters (keywords, salary filters, remote-only, date ranges, etc.) define what gets scraped. Want different results? Edit the URL in `jobsearch.toml`.
+Search customization is done **in the config file, not via command-line arguments** - by design. Each provider gets a list of `urls`; the URL parameters (keywords, salary filters, remote-only, date ranges, etc.) define what gets scraped. Want different results? Edit the URL in `jobsearch.toml`.
 
 ```toml
 pause_ms = 2000
@@ -61,7 +61,7 @@ urls = ["https://nofluffjobs.com/remote?criteria=employment%3Db2b%20salary%3Eeur
 urls = ["https://www.upwork.com/nx/search/jobs/?q=trading&sort=recency&per_page=50&t=0&hourly_rate=60-"]
 ```
 
-The LLM section points at an OpenAI-compatible chat API, and only the Hacker News and Reddit scrapers use it — to pull structured fields (title, remote, salary, country) out of free-form "Who's Hiring" comments. The ATS ingest uses the separate `[typesafe]` judge instead: one call per unique set of posting locations, deciding whether a remote role allows your region. Every other provider is scraped from the DOM and makes no model call. The key is still validated up front, though: `jobsearch update` resolves `api_key_env` before dispatching to any provider, so a missing or blank key fails every `update` run, and the HN/Reddit paths add a cheap health-check call so a wrong key or model fails fast.
+The LLM section points at an OpenAI-compatible chat API, and only the Hacker News and Reddit scrapers use it - to pull structured fields (title, remote, salary, country) out of free-form "Who's Hiring" comments. The ATS ingest uses the separate `[typesafe]` judge instead: one call per unique set of posting locations, deciding whether a remote role allows your region. Every other provider is scraped from the DOM and makes no model call. The key is still validated up front, though: `jobsearch update` resolves `api_key_env` before dispatching to any provider, so a missing or blank key fails every `update` run, and the HN/Reddit paths add a cheap health-check call so a wrong key or model fails fast.
 
 Scraping runs through a real Chromium-based browser (configured under `[browser]`), driven over CDP. Before running `update`, make sure the browser is running and that you're logged in where required (Upwork, LinkedIn, Work at a Startup). Commands attach to the running browser session. The ATS ingest is plain HTTP JSON against the public Greenhouse, Ashby and Lever APIs, so it needs no browser and no login.
 
@@ -81,7 +81,8 @@ jobsearch update linkedin
 jobsearch update reddit
 jobsearch update workatastartup
 jobsearch update wellfound
-jobsearch update ats        # greenhouse, ashby, lever — all boards from the data repo
+jobsearch update ats # greenhouse, ashby, lever - all jobs from the data [repo](https://github.com/colophon-group/jobseek)
+
 ```
 
 ```bash
@@ -96,7 +97,7 @@ jobsearch embed            # incremental; --force to re-embed everything
 jobsearch serve            # or: jobsearch serve --port 3000
 ```
 
-Open `http://localhost:8080` — the UI shows all jobs in one unified view with sorting, filtering, and vector search. The backend embeds the compiled SolidJS frontend, so no separate frontend process is needed.
+Open `http://localhost:8080` - the UI shows all jobs in one unified view with sorting, filtering, and vector search. The backend embeds the compiled SolidJS frontend, so no separate frontend process is needed.
 
 ### Screenshots
 
