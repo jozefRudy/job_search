@@ -17,16 +17,9 @@ pub struct Settings {
     pub providers: Providers,
     pub browser: BrowserConfig,
     pub llm: LlmConfig,
-    pub typesafe: Option<TypesafeConfig>,
-}
-
-impl Settings {
-    /// The ATS region judge is opt-in: only `update ats` needs it.
-    pub fn typesafe(&self) -> Result<&TypesafeConfig> {
-        self.typesafe
-            .as_ref()
-            .context("missing [typesafe] section in jobsearch.toml (required by `update ats`)")
-    }
+    /// Optional section: defaults to the public endpoint when absent.
+    #[serde(default = "TypesafeConfig::sample")]
+    pub typesafe: TypesafeConfig,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -34,6 +27,16 @@ pub struct TypesafeConfig {
     pub base_url: String,
     pub model: String,
     pub api_key_env: String,
+}
+
+impl TypesafeConfig {
+    fn sample() -> Self {
+        Self {
+            base_url: "https://api.typesafe.ai".to_string(),
+            model: "jev-latest".to_string(),
+            api_key_env: "TYPESAFE_API_KEY".to_string(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -130,11 +133,7 @@ impl Settings {
                 model: SAMPLE_LLM_MODEL.to_string(),
                 api_key_env: SAMPLE_LLM_API_KEY_ENV.to_string(),
             },
-            typesafe: Some(TypesafeConfig {
-                base_url: "https://api.typesafe.ai".to_string(),
-                model: "jev-latest".to_string(),
-                api_key_env: "TYPESAFE_API_KEY".to_string(),
-            }),
+            typesafe: TypesafeConfig::sample(),
             providers: Providers {
                 upwork: ProviderConfig {
                     urls: vec!["https://www.upwork.com/nx/search/jobs/?q=trading&sort=recency&per_page=50&t=0&hourly_rate=60-".to_string()],
