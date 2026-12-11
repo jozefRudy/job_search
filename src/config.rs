@@ -17,15 +17,20 @@ pub struct Settings {
     pub providers: Providers,
     pub browser: BrowserConfig,
     pub llm: LlmConfig,
+    pub typesafe: TypesafeConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TypesafeConfig {
+    pub base_url: String,
+    pub model: String,
+    pub api_key_env: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LlmConfig {
-    /// OpenAI-compatible base URL, e.g. `https://api.deepseek.com`.
     pub base_url: String,
-    /// Model id at that provider, e.g. `deepseek-flash`.
     pub model: String,
-    /// Name of the environment variable holding the API key (never the key).
     pub api_key_env: String,
 }
 
@@ -115,6 +120,11 @@ impl Settings {
                 base_url: SAMPLE_LLM_BASE_URL.to_string(),
                 model: SAMPLE_LLM_MODEL.to_string(),
                 api_key_env: SAMPLE_LLM_API_KEY_ENV.to_string(),
+            },
+            typesafe: TypesafeConfig {
+                base_url: "https://api.typesafe.ai".to_string(),
+                model: "jev-latest".to_string(),
+                api_key_env: "TYPESAFE_API_KEY".to_string(),
             },
             providers: Providers {
                 upwork: ProviderConfig {

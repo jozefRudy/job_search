@@ -38,6 +38,7 @@ pub(crate) fn truncate_with_ellipsis(text: &str, max_len: usize) -> String {
     }
 }
 
+pub mod ats;
 pub mod efinancialcareers;
 pub mod hackernews;
 pub mod html;

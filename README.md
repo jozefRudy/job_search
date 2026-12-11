@@ -16,6 +16,7 @@ Supported providers:
 - [Reddit](https://www.reddit.com/r/rust/search/?q=who%27s%20hiring) (r/rust "Who's Hiring" thread)
 - [Work at a Startup](https://www.workatastartup.com/jobs)
 - [Wellfound](https://wellfound.com/jobs)
+- ATS boards: [Greenhouse](https://boards-api.greenhouse.io/), [Ashby](https://api.ashbyhq.com/), [Lever](https://api.lever.co/) — every board in the [jobseek](https://github.com/colophon-group/jobseek) data repo
 
 ## Installation
 
@@ -48,6 +49,11 @@ base_url = "https://api.deepseek.com"   # any OpenAI-compatible endpoint
 model = "deepseek-flash"
 api_key_env = "DEEPSEEK_API_KEY"        # name of the env var, never the key
 
+[typesafe]                              # only for `jobsearch update ats`: remote region judge
+base_url = "https://api.typesafe.ai"
+model = "jev-latest"
+api_key_env = "TYPESAFE_API_KEY"
+
 [providers.nofluffjobs]
 urls = ["https://nofluffjobs.com/remote?criteria=employment%3Db2b%20salary%3Eeur8000m%20jobLanguage%3Den&sort=newest"]
 
@@ -55,9 +61,9 @@ urls = ["https://nofluffjobs.com/remote?criteria=employment%3Db2b%20salary%3Eeur
 urls = ["https://www.upwork.com/nx/search/jobs/?q=trading&sort=recency&per_page=50&t=0&hourly_rate=60-"]
 ```
 
-The LLM section points at an OpenAI-compatible chat API, and only the Hacker News and Reddit scrapers use it — to pull structured fields (title, remote, salary, country) out of free-form "Who's Hiring" comments. Every other provider is scraped from the DOM and makes no model call. The key is still validated up front, though: `jobsearch update` resolves `api_key_env` before dispatching to any provider, so a missing or blank key fails every `update` run, and the HN/Reddit paths add a cheap health-check call so a wrong key or model fails fast.
+The LLM section points at an OpenAI-compatible chat API, and only the Hacker News and Reddit scrapers use it — to pull structured fields (title, remote, salary, country) out of free-form "Who's Hiring" comments. The ATS ingest uses the separate `[typesafe]` judge instead: one call per unique set of posting locations, deciding whether a remote role allows your region. Every other provider is scraped from the DOM and makes no model call. The key is still validated up front, though: `jobsearch update` resolves `api_key_env` before dispatching to any provider, so a missing or blank key fails every `update` run, and the HN/Reddit paths add a cheap health-check call so a wrong key or model fails fast.
 
-Scraping runs through a real Chromium-based browser (configured under `[browser]`), driven over CDP. Before running `update`, make sure the browser is running and that you're logged in where required (Upwork, LinkedIn, Work at a Startup). Commands attach to the running browser session.
+Scraping runs through a real Chromium-based browser (configured under `[browser]`), driven over CDP. Before running `update`, make sure the browser is running and that you're logged in where required (Upwork, LinkedIn, Work at a Startup). Commands attach to the running browser session. The ATS ingest is plain HTTP JSON against the public Greenhouse, Ashby and Lever APIs, so it needs no browser and no login.
 
 ## Workflow
 
@@ -75,6 +81,7 @@ jobsearch update linkedin
 jobsearch update reddit
 jobsearch update workatastartup
 jobsearch update wellfound
+jobsearch update ats        # greenhouse, ashby, lever — all boards from the data repo
 ```
 
 ```bash

@@ -248,4 +248,6 @@ pub enum UpdatePlatform {
     Workatastartup,
     /// Fetch Wellfound jobs
     Wellfound,
+    /// Fetch every ATS board listed by the data repo
+    Ats,
 }

@@ -1,4 +1,4 @@
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use chrono::{DateTime, Utc};
 use clap::Parser;
 use directories::ProjectDirs;
@@ -251,6 +251,20 @@ async fn cmd_update(
             for url in &settings.providers.workatastartup.urls {
                 fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
             }
+        }
+        UpdatePlatform::Ats => {
+            let client = reqwest::Client::new();
+            let judge = jobsearch::platforms::ats::judge::Judge::new(&settings.typesafe)?;
+            judge.check().await?;
+            let summary = jobsearch::platforms::ats::fetch_and_store(
+                &client,
+                db,
+                &judge,
+                settings.personal_info.location,
+            )
+            .await
+            .context("ats ingest failed")?;
+            eprintln!("    {summary}");
         }
         UpdatePlatform::Wellfound => {
             if settings.providers.wellfound.urls.is_empty() {

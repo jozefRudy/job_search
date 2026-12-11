@@ -22,6 +22,9 @@ pub enum Data {
     Workatastartup { detail: WorkAtStartupJobDetail },
     Reddit { detail: RedditJobDetail },
     Wellfound { detail: WellfoundJobDetail },
+    Greenhouse { detail: AtsJobDetail },
+    Ashby { detail: AtsJobDetail },
+    Lever { detail: AtsJobDetail },
     Other { detail: OtherJobDetail },
 }
 
@@ -38,6 +41,9 @@ impl Data {
             Data::Workatastartup { detail } => Some(detail.company_name.clone()),
             Data::Reddit { detail } => detail.company.clone(),
             Data::Wellfound { detail } => Some(detail.company_name.clone()),
+            Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
+                Some(detail.company.clone())
+            }
             Data::Upwork { .. } => None,
             Data::Other { detail } => detail.company.clone(),
         }
@@ -49,6 +55,14 @@ impl Data {
 pub struct OtherJobDetail {
     pub company: Option<String>,
     pub description: String,
+}
+
+/// Normalized detail shared by all ATS boards (greenhouse/ashby/lever).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema)]
+pub struct AtsJobDetail {
+    pub company: String,
+    pub description: String,
+    pub location_names: Vec<String>,
 }
 
 /// Full detail of a Wellfound job from the SSR Apollo cache
@@ -322,6 +336,9 @@ pub enum Platform {
     Workatastartup,
     Reddit,
     Wellfound,
+    Greenhouse,
+    Ashby,
+    Lever,
     Other,
 }
 
@@ -336,6 +353,9 @@ impl fmt::Display for Platform {
             Platform::Workatastartup => write!(f, "workatastartup"),
             Platform::Reddit => write!(f, "reddit"),
             Platform::Wellfound => write!(f, "wellfound"),
+            Platform::Greenhouse => write!(f, "greenhouse"),
+            Platform::Ashby => write!(f, "ashby"),
+            Platform::Lever => write!(f, "lever"),
             Platform::Other => write!(f, "other"),
         }
     }
@@ -352,6 +372,9 @@ impl From<String> for Platform {
             "workatastartup" => Platform::Workatastartup,
             "reddit" => Platform::Reddit,
             "wellfound" => Platform::Wellfound,
+            "greenhouse" => Platform::Greenhouse,
+            "ashby" => Platform::Ashby,
+            "lever" => Platform::Lever,
             "other" => Platform::Other,
             _ => panic!("unknown platform in db: '{s}'"),
         }
@@ -517,6 +540,9 @@ pub fn advert_text(title: &str, raw: &Data) -> String {
             append(&detail.description);
         }
         Data::Wellfound { detail } => {
+            append(&detail.description);
+        }
+        Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
             append(&detail.description);
         }
         Data::Other { detail } => {
