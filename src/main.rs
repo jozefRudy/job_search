@@ -254,7 +254,7 @@ async fn cmd_update(
         }
         UpdatePlatform::Ats => {
             let client = reqwest::Client::new();
-            let judge = jobsearch::platforms::ats::judge::Judge::new(&settings.typesafe)?;
+            let judge = jobsearch::platforms::ats::judge::Judge::new(settings.typesafe()?)?;
             judge.check().await?;
             let summary = jobsearch::platforms::ats::fetch_and_store(
                 &client,
