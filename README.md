@@ -49,6 +49,11 @@ base_url = "https://api.deepseek.com"   # any OpenAI-compatible endpoint
 model = "deepseek-flash"
 api_key_env = "DEEPSEEK_API_KEY"        # name of the env var, never the key
 
+[typesafe]                              # only for `jobsearch update ats`: remote region judge
+base_url = "https://api.typesafe.ai"
+model = "jev-latest"
+api_key_env = "TYPESAFE_API_KEY"
+
 [providers.nofluffjobs]
 urls = ["https://nofluffjobs.com/remote?criteria=employment%3Db2b%20salary%3Eeur8000m%20jobLanguage%3Den&sort=newest"]
 
