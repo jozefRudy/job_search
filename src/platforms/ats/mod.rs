@@ -1,3 +1,4 @@
+use crate::db::UpsertResult;
 use crate::models::{NewJob, Platform};
 use crate::term::CursorGuard;
 use anyhow::Result;
@@ -171,8 +172,15 @@ async fn process_board(
         .collect();
     counts.existing = ids.len() - unseen.len();
     for job in jobs.iter().filter(|job| unseen.contains(&job.external_id)) {
-        let _ = db.upsert_job(job).await?;
-        counts.new += 1;
+        match db.upsert_job(job).await? {
+            UpsertResult::New(_) => counts.new += 1,
+            UpsertResult::Updated(_) => counts.existing += 1,
+            UpsertResult::Duplicate(_) => {
+                counts.existing += 1;
+                db.mark_rejected(&scraper.platform(), &job.external_id, "duplicate")
+                    .await?;
+            }
+        }
     }
     Ok(counts)
 }
