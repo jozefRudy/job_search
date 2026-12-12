@@ -23,7 +23,7 @@ pub struct Department {
 
 #[derive(Debug, Deserialize)]
 pub struct Location {
-    pub name: String,
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -72,7 +72,7 @@ impl super::AtsClient for Greenhouse {
             .await?
             .into_iter()
             .map(|job| {
-                let location = job.location.map(|l| l.name);
+                let location = job.location.and_then(|l| l.name);
                 let remote = location
                     .as_deref()
                     .is_some_and(|l| l.to_lowercase().contains("remote"));

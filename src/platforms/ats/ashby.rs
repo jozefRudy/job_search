@@ -12,8 +12,8 @@ pub struct Job {
     pub location: Option<String>,
     pub secondary_locations: Vec<SecondaryLocation>,
     pub published_at: Option<chrono::DateTime<chrono::Utc>>,
-    pub is_listed: bool,
-    pub is_remote: bool,
+    pub is_listed: Option<bool>,
+    pub is_remote: Option<bool>,
     pub job_url: String,
     pub description_html: Option<String>,
     pub compensation: Option<Compensation>,
@@ -71,7 +71,7 @@ impl super::AtsClient for Ashby {
         Ok(fetch(client, token)
             .await?
             .into_iter()
-            .filter(|job| job.is_listed)
+            .filter(|job| job.is_listed.unwrap_or(true))
             .map(|job| {
                 let location_names: Vec<String> = job
                     .location
@@ -102,7 +102,7 @@ impl super::AtsClient for Ashby {
                     },
                     company: Some(company.to_string()),
                     created_at: job.published_at.unwrap_or_else(chrono::Utc::now),
-                    remote: job.is_remote,
+                    remote: job.is_remote.unwrap_or(false),
                 }
             })
             .collect())

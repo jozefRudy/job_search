@@ -26,8 +26,8 @@ pub struct Categories {
 
 #[derive(Debug, Deserialize)]
 pub struct SalaryRange {
-    pub min: u32,
-    pub max: u32,
+    pub min: f64,
+    pub max: f64,
     pub currency: String,
     pub interval: Option<String>,
 }
@@ -56,17 +56,18 @@ fn budget(range: SalaryRange) -> String {
         _ => None,
     }
     .map(std::string::ToString::to_string);
+    let (min, max) = (range.min.round() as u32, range.max.round() as u32);
 
-    if range.min == range.max {
+    if min == max {
         Budget::Single {
-            amount: range.min,
+            amount: min,
             currency: range.currency,
             period,
         }
     } else {
         Budget::Range {
-            min: range.min,
-            max: range.max,
+            min,
+            max,
             currency: range.currency,
             period,
         }
