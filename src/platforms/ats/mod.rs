@@ -35,7 +35,7 @@ fn board_gone(err: &anyhow::Error) -> bool {
 }
 
 /// Boards fetched in parallel; the judge runs at the same width so it never throttles.
-pub const BOARD_CONCURRENCY: usize = 8;
+pub const BOARD_CONCURRENCY: usize = 2;
 
 /// Per-board counts, folded sequentially so concurrency stays local to the loop.
 #[derive(Default)]
@@ -158,6 +158,9 @@ async fn process_board(
         ..BoardCounts::default()
     };
 
+    // Greenhouse throttles per IP; keep even the fast responses spaced out.
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+
     let mut jobs = match scraper
         .fetch_board(client, &board.token, &board.company)
         .await
@@ -168,7 +171,7 @@ async fn process_board(
             return Ok(counts);
         }
         Err(_) => {
-            tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
+            tokio::time::sleep(std::time::Duration::from_secs(10)).await;
             match scraper
                 .fetch_board(client, &board.token, &board.company)
                 .await
