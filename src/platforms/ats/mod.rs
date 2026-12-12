@@ -25,6 +25,15 @@ pub trait AtsClient: Send + Sync {
 /// Boards keep postings published long after they are filled; ignore stale ones.
 const MAX_AGE_DAYS: i64 = 30;
 
+/// 404/410 means the board is gone for good; any other error is transient.
+fn board_gone(err: &anyhow::Error) -> bool {
+    err.downcast_ref::<reqwest::Error>()
+        .and_then(reqwest::Error::status)
+        .is_some_and(|status| {
+            status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::GONE
+        })
+}
+
 /// Boards fetched in parallel; the judge runs at the same width so it never throttles.
 pub const BOARD_CONCURRENCY: usize = 8;
 
@@ -149,15 +158,30 @@ async fn process_board(
         ..BoardCounts::default()
     };
 
-    let Ok(jobs) = scraper
+    let mut jobs = match scraper
         .fetch_board(client, &board.token, &board.company)
         .await
-    else {
-        counts.dead = true;
-        return Ok(counts);
+    {
+        Ok(jobs) => jobs,
+        Err(err) if board_gone(&err) => {
+            counts.dead = true;
+            return Ok(counts);
+        }
+        Err(_) => {
+            tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
+            match scraper
+                .fetch_board(client, &board.token, &board.company)
+                .await
+            {
+                Ok(jobs) => jobs,
+                Err(err) => {
+                    eprintln!("\n    warn: skipped {} after retry: {err}", board.company);
+                    return Ok(counts);
+                }
+            }
+        }
     };
 
-    let mut jobs = jobs;
     let before = jobs.len();
     jobs.retain(|job| job.created_at > cutoff);
     counts.skipped = before - jobs.len();
