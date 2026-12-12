@@ -35,7 +35,7 @@ fn board_gone(err: &anyhow::Error) -> bool {
 }
 
 /// Boards fetched in parallel; the judge runs at the same width so it never throttles.
-pub const BOARD_CONCURRENCY: usize = 2;
+pub const BOARD_CONCURRENCY: usize = 4;
 
 /// Per-board counts, folded sequentially so concurrency stays local to the loop.
 #[derive(Default)]
