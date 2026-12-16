@@ -178,8 +178,6 @@ impl Db {
         limit: i64,
         offset: i64,
     ) -> Result<Paginated<Job>> {
-        let order_by = sort.order_by_sql();
-
         let total: i64 = sqlx::query_scalar!(
             r#"
             SELECT COUNT(*)
@@ -199,23 +197,8 @@ impl Db {
         )
         .fetch_one(&self.pool)
         .await?;
-        let sql = format!(
-            r"
-            SELECT
-                j.id, j.platform, j.external_id, j.title,
-                j.url, j.budget, j.tags, j.raw, j.created_at, j.updated_at,
-                j.rating, j.remote, r.note, r.applied_at
-            FROM jobs j
-            LEFT JOIN reactions r ON r.job_id = j.id
-            WHERE (?1 IS NULL OR j.platform = ?1)
-              AND (?2 IS NULL OR j.rating = ?2)
-              AND (?3 IS NULL OR IIF(r.applied_at IS NOT NULL, 1, 0) = ?3)
-              AND (?4 IS NULL OR j.remote = ?4)
-              AND (?5 IS NULL OR j.created_at >= datetime('now', '-' || ?5 || ' days'))
-            ORDER BY {order_by} LIMIT ?6 OFFSET ?7
-            "
-        );
-        let rows = sqlx::query_as::<_, JobRow>(&sql)
+        let sql = Self::filter_jobs_ids_sql(sort);
+        let ids = sqlx::query_scalar::<_, i64>(&sql)
             .bind(filter.platform)
             .bind(filter.rating)
             .bind(filter.applied)
@@ -226,8 +209,25 @@ impl Db {
             .fetch_all(&self.pool)
             .await?;
 
-        let items = rows.into_iter().map(std::convert::Into::into).collect();
+        let items = self.get_jobs(&ids).await?;
         Ok(Paginated { items, total })
+    }
+
+    fn filter_jobs_ids_sql(sort: Sort) -> String {
+        let order_by = sort.order_by_sql();
+        format!(
+            r"
+            SELECT j.id
+            FROM jobs j
+            LEFT JOIN reactions r ON r.job_id = j.id
+            WHERE (?1 IS NULL OR j.platform = ?1)
+              AND (?2 IS NULL OR j.rating = ?2)
+              AND (?3 IS NULL OR IIF(r.applied_at IS NOT NULL, 1, 0) = ?3)
+              AND (?4 IS NULL OR j.remote = ?4)
+              AND (?5 IS NULL OR j.created_at >= datetime('now', '-' || ?5 || ' days'))
+            ORDER BY {order_by} LIMIT ?6 OFFSET ?7
+            "
+        )
     }
 
     pub async fn get_jobs(&self, ids: &[i64]) -> Result<Vec<Job>> {
@@ -1200,6 +1200,86 @@ mod tests {
             )
             .await?;
         assert_eq!(all.items.len(), 2);
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn test_filter_jobs_paginated_applied_sort_order() -> Result<()> {
+        let tmp = temp_db();
+        let db = Db::open(tmp.path()).await?;
+
+        let id1 = db
+            .upsert_job(&test_job(Platform::Upwork, "u1", "First"))
+            .await?
+            .id();
+        let id2 = db
+            .upsert_job(&test_job(Platform::Upwork, "u2", "Second"))
+            .await?
+            .id();
+        let _ = db
+            .upsert_job(&test_job(Platform::Upwork, "u3", "Unapplied"))
+            .await?
+            .id();
+        let base = chrono::Utc::now();
+        db.set_applied(id1, None, base - chrono::Duration::hours(2))
+            .await?;
+        db.set_applied(id2, None, base - chrono::Duration::hours(1))
+            .await?;
+
+        let filter = JobFilter {
+            applied: Some(true),
+            ..Default::default()
+        };
+        let page1 = db
+            .filter_jobs_paginated(&filter, Sort::Applied, 1, 0)
+            .await?;
+        assert_eq!(page1.total, 2);
+        assert_eq!(
+            page1.items.iter().map(|j| j.id).collect::<Vec<_>>(),
+            vec![id2]
+        );
+        let page2 = db
+            .filter_jobs_paginated(&filter, Sort::Applied, 1, 1)
+            .await?;
+        assert_eq!(
+            page2.items.iter().map(|j| j.id).collect::<Vec<_>>(),
+            vec![id1]
+        );
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn test_filter_jobs_paginated_applied_sort_uses_covering_index() -> Result<()> {
+        use sqlx::Row;
+
+        let tmp = temp_db();
+        let db = Db::open(tmp.path()).await?;
+
+        let sql = format!(
+            "EXPLAIN QUERY PLAN {}",
+            Db::filter_jobs_ids_sql(Sort::Applied)
+        );
+        let rows = sqlx::query(&sql)
+            .bind(None::<Platform>)
+            .bind(None::<Rating>)
+            .bind(Some(true))
+            .bind(None::<bool>)
+            .bind(None::<u32>)
+            .bind(10_i64)
+            .bind(0_i64)
+            .fetch_all(&db.pool)
+            .await?;
+        let plan = rows
+            .iter()
+            .map(|r| r.get::<String, _>("detail"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            plan.contains("SCAN j USING COVERING INDEX idx_jobs_created_filter_cover"),
+            "expected covering index scan, got:\n{plan}"
+        );
 
         Ok(())
     }
