@@ -159,7 +159,7 @@ async fn process_board(
     };
 
     // Greenhouse throttles per IP; keep even the fast responses spaced out.
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
 
     let mut jobs = match scraper
         .fetch_board(client, &board.token, &board.company)
