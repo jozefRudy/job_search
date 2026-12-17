@@ -12,7 +12,7 @@
     # hashes are updated by .github/workflows/release.yml after each release
     version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).package.version;
     hashes = {
-      aarch64-darwin = "sha256-BZ3lPLV7rOsii4KufLbAHQGWXmImL4nJEGu2E0H/fUg=";
+      aarch64-darwin = "sha256-NoXTpfGoiAjzLKGjKdwMZuQgYUNSXHV4jwZNTtilbtw=";
     };
     assets = {
       aarch64-darwin = "aarch64-macos";
