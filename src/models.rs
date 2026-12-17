@@ -22,6 +22,7 @@ pub enum Data {
     Workatastartup { detail: WorkAtStartupJobDetail },
     Reddit { detail: RedditJobDetail },
     Wellfound { detail: WellfoundJobDetail },
+    Justjoin { detail: JustjoinJobDetail },
     Greenhouse { detail: AtsJobDetail },
     Ashby { detail: AtsJobDetail },
     Lever { detail: AtsJobDetail },
@@ -41,6 +42,7 @@ impl Data {
             Data::Workatastartup { detail } => Some(detail.company_name.clone()),
             Data::Reddit { detail } => detail.company.clone(),
             Data::Wellfound { detail } => Some(detail.company_name.clone()),
+            Data::Justjoin { detail } => Some(detail.company.clone()),
             Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
                 Some(detail.company.clone())
             }
@@ -90,6 +92,30 @@ pub struct WellfoundJobDetail {
 impl WellfoundJobDetail {
     // Default derive leaves posted_at as epoch; keep consistent with other
     // platforms that default posted_at to now.
+}
+
+/// Full detail scraped from a JustJoin.it job via the public JSON API.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema)]
+pub struct JustjoinJobDetail {
+    pub company: String,
+    pub city: String,
+    pub locations: Vec<String>,
+    pub workplace_type: String,
+    pub experience_level: String,
+    pub salary: Option<String>,
+    pub required_skills: Vec<JustjoinSkill>,
+    pub nice_to_have_skills: Vec<JustjoinSkill>,
+    pub languages: Vec<String>,
+    pub apply_method: Option<String>,
+    pub apply_url: Option<String>,
+    pub description: String,
+    pub posted_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema)]
+pub struct JustjoinSkill {
+    pub name: String,
+    pub level: Option<i64>,
 }
 
 /// Full detail of a Work at a Startup (Y Combinator) job from the Algolia
@@ -336,6 +362,7 @@ pub enum Platform {
     Workatastartup,
     Reddit,
     Wellfound,
+    Justjoin,
     Greenhouse,
     Ashby,
     Lever,
@@ -353,6 +380,7 @@ impl fmt::Display for Platform {
             Platform::Workatastartup => write!(f, "workatastartup"),
             Platform::Reddit => write!(f, "reddit"),
             Platform::Wellfound => write!(f, "wellfound"),
+            Platform::Justjoin => write!(f, "justjoin"),
             Platform::Greenhouse => write!(f, "greenhouse"),
             Platform::Ashby => write!(f, "ashby"),
             Platform::Lever => write!(f, "lever"),
@@ -372,6 +400,7 @@ impl From<String> for Platform {
             "workatastartup" => Platform::Workatastartup,
             "reddit" => Platform::Reddit,
             "wellfound" => Platform::Wellfound,
+            "justjoin" => Platform::Justjoin,
             "greenhouse" => Platform::Greenhouse,
             "ashby" => Platform::Ashby,
             "lever" => Platform::Lever,
@@ -541,6 +570,17 @@ pub fn advert_text(title: &str, raw: &Data) -> String {
         }
         Data::Wellfound { detail } => {
             append(&detail.description);
+        }
+        Data::Justjoin { detail } => {
+            append(&detail.description);
+            let skills = detail
+                .required_skills
+                .iter()
+                .chain(detail.nice_to_have_skills.iter())
+                .map(|s| s.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            append(&skills);
         }
         Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
             append(&detail.description);

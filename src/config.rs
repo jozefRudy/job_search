@@ -95,6 +95,7 @@ pub struct Providers {
     pub linkedin: ProviderConfig,
     pub workatastartup: ProviderConfig,
     pub wellfound: ProviderConfig,
+    pub justjoin: ProviderConfig,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -152,6 +153,9 @@ impl Settings {
                 },
                 wellfound: ProviderConfig {
                     urls: vec!["https://wellfound.com/role/l/software-engineer/europe".to_string()],
+                },
+                justjoin: ProviderConfig {
+                    urls: vec!["https://justjoin.it/api/candidate-api/offers?remoteWorkOptions=remote&experienceLevels=mid&experienceLevels=senior&withSalary=true&languages=en&sortBy=publishedAt&orderBy=descending".to_string()],
                 },
             },
         }

@@ -18,6 +18,7 @@ use jobsearch::{
         PlatformClient,
         efinancialcareers::EfinancialcareersScraper,
         hackernews::{ALGOLIA_URL, HackerNewsScraper},
+        justjoin::JustjoinScraper,
         linkedin::LinkedInScraper,
         nofluffjobs::NoFluffJobsScraper,
         reddit::RedditScraper,
@@ -275,6 +276,15 @@ async fn cmd_update(
                 fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
             }
         }
+        UpdatePlatform::Justjoin => {
+            if settings.providers.justjoin.urls.is_empty() {
+                bail!("no URLs configured for justjoin in jobsearch.toml");
+            }
+            let scraper = JustjoinScraper::new(lang);
+            for url in &settings.providers.justjoin.urls {
+                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
+            }
+        }
     }
     Ok(())
 }
@@ -334,6 +344,9 @@ fn target_query(target: ListTarget) -> (JobFilter, Sort, Option<String>) {
         }
         ListTarget::Wellfound(args) => {
             common_query(args.common, args.sort, Some(Platform::Wellfound))
+        }
+        ListTarget::Justjoin(args) => {
+            common_query(args.common, args.sort, Some(Platform::Justjoin))
         }
     }
 }

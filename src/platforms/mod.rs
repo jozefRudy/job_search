@@ -42,6 +42,7 @@ pub mod ats;
 pub mod efinancialcareers;
 pub mod hackernews;
 pub mod html;
+pub mod justjoin;
 pub mod linkedin;
 pub mod nofluffjobs;
 pub mod reddit;

@@ -204,6 +204,9 @@ export function JobDetailContent(props: { job: Job }) {
       <Show when={j.platform === "wellfound"}>
         <WellfoundDetail job={j} />
       </Show>
+      <Show when={j.platform === "justjoin"}>
+        <JustjoinDetail job={j} />
+      </Show>
       <Show when={isAts(j.raw)}>
         <AtsDetail job={j} />
       </Show>
@@ -500,6 +503,58 @@ export function WorkatastartupDetail(props: { job: Job }) {
           <Show when={d.company_description} keyed>
             {(text) => <DetailRow label="About company" value={text} />}
           </Show>
+          <Show when={d.description} keyed>
+            {(text) => <MarkdownDescription label="Description" text={text} />}
+          </Show>
+        </Stack>
+      </div>
+    </div>
+  );
+}
+
+export function JustjoinDetail(props: { job: Job }) {
+  const raw = props.job.raw;
+  if (raw.platform !== "justjoin") return null;
+  const d = raw.detail;
+  return (
+    <div class="card bg-base-200">
+      <div class="card-body">
+        <h3 class="card-title text-lg">Details</h3>
+        <Stack gap="sm">
+          <DetailList>
+            <DetailRow label="Company" value={d.company} />
+            <DetailRow label="City" value={d.city} />
+            <DetailRow label="Locations" value={d.locations.join(", ")} />
+            <DetailRow label="Workplace" value={d.workplace_type} />
+            <DetailRow label="Experience level" value={d.experience_level} />
+            <DetailRow label="Salary" value={d.salary} />
+            <DetailRow label="Languages" value={d.languages.join(", ")} />
+            <DetailRow
+              label="Required skills"
+              value={d.required_skills.map((s) => s.name).join(", ")}
+            />
+            <DetailRow
+              label="Nice to have"
+              value={d.nice_to_have_skills.map((s) => s.name).join(", ")}
+            />
+            <DetailRow label="Apply method" value={d.apply_method} />
+            <DetailRow
+              label="Apply URL"
+              value={
+                d.apply_url ? (
+                  <a
+                    class="link link-primary break-all"
+                    href={d.apply_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {d.apply_url}
+                  </a>
+                ) : undefined
+              }
+            />
+            <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />
+          </DetailList>
           <Show when={d.description} keyed>
             {(text) => <MarkdownDescription label="Description" text={text} />}
           </Show>

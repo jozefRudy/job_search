@@ -93,6 +93,8 @@ pub enum ListTarget {
     Workatastartup(PlatformListArgs),
     /// List Wellfound jobs
     Wellfound(PlatformListArgs),
+    /// List JustJoin.it jobs
+    Justjoin(PlatformListArgs),
 }
 
 #[derive(Args)]
@@ -248,6 +250,8 @@ pub enum UpdatePlatform {
     Workatastartup,
     /// Fetch Wellfound jobs
     Wellfound,
+    /// Fetch JustJoin.it jobs
+    Justjoin,
     /// Fetch every ATS board listed by the data repo
     Ats,
 }

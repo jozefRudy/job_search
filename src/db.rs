@@ -676,6 +676,9 @@ mod tests {
             Platform::Wellfound => Data::Wellfound {
                 detail: crate::models::WellfoundJobDetail::default(),
             },
+            Platform::Justjoin => Data::Justjoin {
+                detail: crate::models::JustjoinJobDetail::default(),
+            },
             Platform::Greenhouse => Data::Greenhouse {
                 detail: crate::models::AtsJobDetail::default(),
             },

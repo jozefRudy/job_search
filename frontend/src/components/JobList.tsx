@@ -69,6 +69,10 @@ const PLATFORM_SORTS: Record<
     { value: "created", label: "Created" },
     { value: "applied", label: "Applied" },
   ],
+  justjoin: [
+    { value: "created", label: "Created" },
+    { value: "applied", label: "Applied" },
+  ],
   greenhouse: [
     { value: "created", label: "Created" },
     { value: "applied", label: "Applied" },
@@ -96,6 +100,7 @@ const PLATFORM_LABELS: Record<Platform, string> = {
   reddit: "Reddit",
   workatastartup: "WorkAtStartup",
   wellfound: "Wellfound",
+  justjoin: "JustJoin.it",
   greenhouse: "Greenhouse",
   ashby: "Ashby",
   lever: "Lever",
