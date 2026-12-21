@@ -92,14 +92,14 @@ export function Pagination(props: PaginationProps) {
   return (
     <Show when={props.totalItems > 0}>
       <div class="flex items-center gap-4">
-        <span class="text-base-content/60 text-sm tabular-nums">
+        <span class="min-w-40 whitespace-nowrap text-base-content/60 text-sm tabular-nums">
           {rangeText()}
         </span>
         <Show when={totalPages() > 1}>
           <div class="join">
             <button
               type="button"
-              class="join-item btn"
+              class="join-item btn btn-square"
               disabled={props.currentPage === 1}
               onClick={() => props.onPageChange(props.currentPage - 1)}
             >
@@ -110,7 +110,7 @@ export function Pagination(props: PaginationProps) {
                 <Show
                   when={page !== "ellipsis"}
                   fallback={
-                    <button type="button" class="join-item btn btn-disabled">
+                    <button type="button" class="join-item btn btn-disabled btn-square">
                       ...
                     </button>
                   }
@@ -118,7 +118,7 @@ export function Pagination(props: PaginationProps) {
                   <button
                     type="button"
                     class={cn(
-                      "join-item btn",
+                      "join-item btn btn-square",
                       page === props.currentPage && "btn-primary",
                     )}
                     aria-current={
@@ -133,7 +133,7 @@ export function Pagination(props: PaginationProps) {
             </For>
             <button
               type="button"
-              class="join-item btn"
+              class="join-item btn btn-square"
               disabled={props.currentPage === totalPages()}
               onClick={() => props.onPageChange(props.currentPage + 1)}
             >
