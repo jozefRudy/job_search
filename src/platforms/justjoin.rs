@@ -200,11 +200,7 @@ impl JustjoinScraper {
     #[must_use]
     fn offer_to_job(offer: &RawJustjoinOffer, detail: &RawJustjoinDetail) -> NewJob {
         let external_id = if offer.guid.is_empty() {
-            if detail.id.is_empty() {
-                offer.slug.clone()
-            } else {
-                detail.id.clone()
-            }
+            offer.slug.clone()
         } else {
             offer.guid.clone()
         };
