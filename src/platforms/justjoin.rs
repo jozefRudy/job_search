@@ -76,8 +76,6 @@ struct RawJustjoinOffer {
 #[serde(rename_all = "camelCase")]
 struct RawJustjoinDetail {
     #[serde(default)]
-    id: String,
-    #[serde(default)]
     slug: String,
     #[serde(default)]
     title: String,
