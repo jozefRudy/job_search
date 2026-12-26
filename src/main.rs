@@ -22,6 +22,7 @@ use jobsearch::{
         linkedin::LinkedInScraper,
         nofluffjobs::NoFluffJobsScraper,
         reddit::RedditScraper,
+        remoterocketship::RemoterocketshipScraper,
         upwork::UpworkScraper,
         wellfound::WellfoundScraper,
         workatastartup::WorkatastartupScraper,
@@ -277,14 +278,42 @@ async fn cmd_update(
             }
         }
         UpdatePlatform::Justjoin => {
-            if settings.providers.justjoin.urls.is_empty() {
-                bail!("no URLs configured for justjoin in jobsearch.toml");
-            }
-            let scraper = JustjoinScraper::new(lang);
-            for url in &settings.providers.justjoin.urls {
-                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
-            }
+            update_justjoin(db, browser, settings, lang).await?;
         }
+        UpdatePlatform::Remoterocketship => {
+            update_remoterocketship(db, browser, settings).await?;
+        }
+    }
+    Ok(())
+}
+
+async fn update_justjoin(
+    db: &Db,
+    browser: &BrowserManager,
+    settings: &Settings,
+    lang: LanguageService,
+) -> Result<()> {
+    if settings.providers.justjoin.urls.is_empty() {
+        bail!("no URLs configured for justjoin in jobsearch.toml");
+    }
+    let scraper = JustjoinScraper::new(lang);
+    for url in &settings.providers.justjoin.urls {
+        fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
+    }
+    Ok(())
+}
+
+async fn update_remoterocketship(
+    db: &Db,
+    browser: &BrowserManager,
+    settings: &Settings,
+) -> Result<()> {
+    if settings.providers.remoterocketship.urls.is_empty() {
+        bail!("no URLs configured for remoterocketship in jobsearch.toml");
+    }
+    let scraper = RemoterocketshipScraper;
+    for url in &settings.providers.remoterocketship.urls {
+        fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
     }
     Ok(())
 }
@@ -347,6 +376,9 @@ fn target_query(target: ListTarget) -> (JobFilter, Sort, Option<String>) {
         }
         ListTarget::Justjoin(args) => {
             common_query(args.common, args.sort, Some(Platform::Justjoin))
+        }
+        ListTarget::Remoterocketship(args) => {
+            common_query(args.common, args.sort, Some(Platform::Remoterocketship))
         }
     }
 }

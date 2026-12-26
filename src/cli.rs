@@ -95,6 +95,8 @@ pub enum ListTarget {
     Wellfound(PlatformListArgs),
     /// List JustJoin.it jobs
     Justjoin(PlatformListArgs),
+    /// List RemoteRocketship jobs
+    Remoterocketship(PlatformListArgs),
 }
 
 #[derive(Args)]
@@ -252,6 +254,8 @@ pub enum UpdatePlatform {
     Wellfound,
     /// Fetch JustJoin.it jobs
     Justjoin,
+    /// Fetch RemoteRocketship jobs
+    Remoterocketship,
     /// Fetch every ATS board listed by the data repo
     Ats,
 }
