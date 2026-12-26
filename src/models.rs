@@ -22,6 +22,7 @@ pub enum Data {
     Workatastartup { detail: WorkAtStartupJobDetail },
     Reddit { detail: RedditJobDetail },
     Wellfound { detail: WellfoundJobDetail },
+    Remoterocketship { detail: RemoterocketshipJobDetail },
     Justjoin { detail: JustjoinJobDetail },
     Greenhouse { detail: AtsJobDetail },
     Ashby { detail: AtsJobDetail },
@@ -42,6 +43,7 @@ impl Data {
             Data::Workatastartup { detail } => Some(detail.company_name.clone()),
             Data::Reddit { detail } => detail.company.clone(),
             Data::Wellfound { detail } => Some(detail.company_name.clone()),
+            Data::Remoterocketship { detail } => Some(detail.company.clone()),
             Data::Justjoin { detail } => Some(detail.company.clone()),
             Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
                 Some(detail.company.clone())
@@ -92,6 +94,24 @@ pub struct WellfoundJobDetail {
 impl WellfoundJobDetail {
     // Default derive leaves posted_at as epoch; keep consistent with other
     // platforms that default posted_at to now.
+}
+
+/// Full detail scraped from a RemoteRocketship public job page.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema)]
+pub struct RemoterocketshipJobDetail {
+    pub company: String,
+    pub company_slug: String,
+    pub location: String,
+    pub location_countries: Vec<String>,
+    pub location_type: String,
+    pub employment_type: String,
+    pub salary: Option<String>,
+    pub tech_stack: Vec<String>,
+    pub public_url: String,
+    pub description: String,
+    pub requirements: String,
+    pub benefits: String,
+    pub posted_at: DateTime<Utc>,
 }
 
 /// Full detail scraped from a JustJoin.it job via the public JSON API.
@@ -362,6 +382,7 @@ pub enum Platform {
     Workatastartup,
     Reddit,
     Wellfound,
+    Remoterocketship,
     Justjoin,
     Greenhouse,
     Ashby,
@@ -380,6 +401,7 @@ impl fmt::Display for Platform {
             Platform::Workatastartup => write!(f, "workatastartup"),
             Platform::Reddit => write!(f, "reddit"),
             Platform::Wellfound => write!(f, "wellfound"),
+            Platform::Remoterocketship => write!(f, "remoterocketship"),
             Platform::Justjoin => write!(f, "justjoin"),
             Platform::Greenhouse => write!(f, "greenhouse"),
             Platform::Ashby => write!(f, "ashby"),
@@ -400,6 +422,7 @@ impl From<String> for Platform {
             "workatastartup" => Platform::Workatastartup,
             "reddit" => Platform::Reddit,
             "wellfound" => Platform::Wellfound,
+            "remoterocketship" => Platform::Remoterocketship,
             "justjoin" => Platform::Justjoin,
             "greenhouse" => Platform::Greenhouse,
             "ashby" => Platform::Ashby,
@@ -581,6 +604,10 @@ pub fn advert_text(title: &str, raw: &Data) -> String {
                 .collect::<Vec<_>>()
                 .join(", ");
             append(&skills);
+        }
+        Data::Remoterocketship { detail } => {
+            append(&detail.description);
+            append(&detail.requirements);
         }
         Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
             append(&detail.description);

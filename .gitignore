@@ -21,3 +21,4 @@ devenv.local.yaml
 /models
 rustc-ice-*.txt
 md_docs/
+plan/
