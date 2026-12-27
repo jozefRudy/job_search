@@ -604,6 +604,11 @@ export function RemoterocketshipDetail(props: { job: Job }) {
             />
             <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />
           </DetailList>
+          <Show when={d.company_description} keyed>
+            {(text) => (
+              <MarkdownDescription label="Company description" text={text} />
+            )}
+          </Show>
           <Show when={d.description} keyed>
             {(text) => <MarkdownDescription label="Description" text={text} />}
           </Show>

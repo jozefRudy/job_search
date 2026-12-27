@@ -101,6 +101,7 @@ impl WellfoundJobDetail {
 pub struct RemoterocketshipJobDetail {
     pub company: String,
     pub company_slug: String,
+    pub company_description: String,
     pub location: String,
     pub location_countries: Vec<String>,
     pub location_type: String,

@@ -50,6 +50,8 @@ pub struct DetailPageProps {
 pub struct RawCompany {
     pub name: String,
     pub slug: String,
+    #[serde(rename = "chatGPTDescription")]
+    pub chat_gpt_description: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -132,6 +134,11 @@ pub fn hit_to_job(listing: &RawRemoterocketshipJob, detail: &RawRemoterocketship
             detail: RemoterocketshipJobDetail {
                 company: detail.company.name.clone(),
                 company_slug: detail.company.slug.clone(),
+                company_description: detail
+                    .company
+                    .chat_gpt_description
+                    .clone()
+                    .unwrap_or_default(),
                 location: detail.location.clone(),
                 location_countries: detail.location_countries.clone().unwrap_or_default(),
                 location_type: detail.location_type.clone(),
@@ -365,6 +372,14 @@ mod tests {
             detail.public_url,
             "https://www.remoterocketship.com/publicjobs/company/fundamental-tech/jobs/software-engineer-ml-spain-remote/"
         );
+    }
+
+    #[test]
+    fn company_description_uses_camel_case_key() {
+        let company: RawCompany =
+            serde_json::from_str(r#"{"name":"X","slug":"x","chatGPTDescription":"desc"}"#)
+                .expect("company parses");
+        assert_eq!(company.chat_gpt_description.as_deref(), Some("desc"));
     }
 
     #[test]
