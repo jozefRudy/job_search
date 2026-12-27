@@ -97,6 +97,7 @@ pub struct Providers {
     pub wellfound: ProviderConfig,
     pub justjoin: ProviderConfig,
     pub remoterocketship: ProviderConfig,
+    pub jobicy: ProviderConfig,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -160,6 +161,9 @@ impl Settings {
                 },
                 remoterocketship: ProviderConfig {
                     urls: vec!["https://www.remoterocketship.com/jobs/software-engineer/?locations=Europe&keywords=rust,python,dotnet&showRemoteJobs=true&showHybridJobs=false&showOnsiteJobs=false".to_string()],
+                },
+                jobicy: ProviderConfig {
+                    urls: vec!["https://jobicy.com/api/v2/remote-jobs?count=50&geo=europe&industry=engineering,data-science,cybersecurity,qa-testing".to_string()],
                 },
             },
         }

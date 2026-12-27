@@ -18,6 +18,7 @@ use jobsearch::{
         PlatformClient,
         efinancialcareers::EfinancialcareersScraper,
         hackernews::{ALGOLIA_URL, HackerNewsScraper},
+        jobicy::JobicyScraper,
         justjoin::JustjoinScraper,
         linkedin::LinkedInScraper,
         nofluffjobs::NoFluffJobsScraper,
@@ -239,6 +240,10 @@ async fn cmd_update(
             Box::new(RemoterocketshipScraper::new(lang)),
             url_strs(&settings.providers.remoterocketship.urls),
         ),
+        UpdatePlatform::Jobicy => (
+            Box::new(JobicyScraper::new(lang)),
+            url_strs(&settings.providers.jobicy.urls),
+        ),
     };
     update_urls(db, browser, settings, &urls, scraper.as_ref()).await?;
     Ok(())
@@ -345,6 +350,7 @@ fn target_query(target: ListTarget) -> (JobFilter, Sort, Option<String>) {
         ListTarget::Remoterocketship(args) => {
             common_query(args.common, args.sort, Some(Platform::Remoterocketship))
         }
+        ListTarget::Jobicy(args) => common_query(args.common, args.sort, Some(Platform::Jobicy)),
     }
 }
 

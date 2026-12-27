@@ -77,6 +77,10 @@ const PLATFORM_SORTS: Record<
     { value: "created", label: "Created" },
     { value: "applied", label: "Applied" },
   ],
+  jobicy: [
+    { value: "created", label: "Created" },
+    { value: "applied", label: "Applied" },
+  ],
   greenhouse: [
     { value: "created", label: "Created" },
     { value: "applied", label: "Applied" },
@@ -106,6 +110,7 @@ const PLATFORM_LABELS: Record<Platform, string> = {
   wellfound: "Wellfound",
   justjoin: "JustJoin.it",
   remoterocketship: "RemoteRocketship",
+  jobicy: "Jobicy",
   greenhouse: "Greenhouse",
   ashby: "Ashby",
   lever: "Lever",

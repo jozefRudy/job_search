@@ -210,6 +210,9 @@ export function JobDetailContent(props: { job: Job }) {
       <Show when={j.platform === "remoterocketship"}>
         <RemoterocketshipDetail job={j} />
       </Show>
+      <Show when={j.platform === "jobicy"}>
+        <JobicyDetail job={j} />
+      </Show>
       <Show when={isAts(j.raw)}>
         <AtsDetail job={j} />
       </Show>
@@ -558,6 +561,39 @@ export function JustjoinDetail(props: { job: Job }) {
             />
             <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />
           </DetailList>
+          <Show when={d.description} keyed>
+            {(text) => <MarkdownDescription label="Description" text={text} />}
+          </Show>
+        </Stack>
+      </div>
+    </div>
+  );
+}
+
+export function JobicyDetail(props: { job: Job }) {
+  const raw = props.job.raw;
+  if (raw.platform !== "jobicy") return null;
+  const d = raw.detail;
+  return (
+    <div class="card bg-base-200">
+      <div class="card-body">
+        <h3 class="card-title text-lg">Details</h3>
+        <Stack gap="sm">
+          <DetailList>
+            <DetailRow label="Company" value={d.company} />
+            <DetailRow label="Industry" value={d.industry.join(", ")} />
+            <DetailRow label="Job type" value={d.job_type.join(", ")} />
+            <DetailRow label="Level" value={d.level} />
+            <DetailRow label="Location" value={d.geo} />
+            <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />
+            <DetailRow
+              label="Expires"
+              value={d.expiry_date ? fmtRelative(d.expiry_date) : undefined}
+            />
+          </DetailList>
+          <Show when={d.excerpt} keyed>
+            {(text) => <DetailRow label="Excerpt" value={text} />}
+          </Show>
           <Show when={d.description} keyed>
             {(text) => <MarkdownDescription label="Description" text={text} />}
           </Show>

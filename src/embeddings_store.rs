@@ -517,6 +517,9 @@ mod tests {
             Platform::Remoterocketship => Data::Remoterocketship {
                 detail: crate::models::RemoterocketshipJobDetail::default(),
             },
+            Platform::Jobicy => Data::Jobicy {
+                detail: crate::models::JobicyJobDetail::default(),
+            },
             Platform::Greenhouse => Data::Greenhouse {
                 detail: crate::models::AtsJobDetail::default(),
             },

@@ -110,7 +110,10 @@ export function Pagination(props: PaginationProps) {
                 <Show
                   when={page !== "ellipsis"}
                   fallback={
-                    <button type="button" class="join-item btn btn-disabled btn-square">
+                    <button
+                      type="button"
+                      class="join-item btn btn-disabled btn-square"
+                    >
                       ...
                     </button>
                   }
