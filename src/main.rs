@@ -192,7 +192,10 @@ async fn cmd_update(
 ) -> Result<()> {
     let lang = LanguageService::new();
     let (scraper, urls): (Box<dyn PlatformClient>, Vec<&str>) = match update_cmd.platform {
-        UpdatePlatform::LinkedIn => return update_linkedin(db, browser, settings).await,
+        UpdatePlatform::LinkedIn => (
+            Box::new(LinkedInScraper::new(lang)),
+            url_strs(&settings.providers.linkedin.urls),
+        ),
         UpdatePlatform::Reddit => {
             let llm = jobsearch::config::shared_llm(&settings.llm)?;
             (
@@ -260,17 +263,6 @@ async fn update_urls(
     }
     for &url in urls {
         fetch_and_store(db, browser, scraper, url, settings.pause_ms).await?;
-    }
-    Ok(())
-}
-
-async fn update_linkedin(db: &Db, browser: &BrowserManager, settings: &Settings) -> Result<()> {
-    if settings.providers.linkedin.urls.is_empty() {
-        bail!("no URLs configured for linkedin in jobsearch.toml");
-    }
-    for url in &settings.providers.linkedin.urls {
-        let scraper = LinkedInScraper::try_new(url)?;
-        fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
     }
     Ok(())
 }

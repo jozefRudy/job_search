@@ -2,7 +2,7 @@ use chromiumoxide::browser::Browser;
 use futures::FutureExt;
 use jobsearch::browser::{BrowserExt, BrowserManager};
 use jobsearch::language::LanguageService;
-use jobsearch::platforms::linkedin::{LinkedInScraper, fetch_job_detail};
+use jobsearch::platforms::linkedin::{LinkedInParams, LinkedInScraper, fetch_job_detail};
 use jobsearch::platforms::upwork::{UPWORK_ID_PREFIX, UpworkScraper};
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -568,13 +568,17 @@ async fn test_linkedin_keywords_narrow_results() {
         );
 
         let base = "https://www.linkedin.com/jobs/search/?f_I=4&f_T=9,25201,39,25194&f_TPR=r2592000&f_WT=2&geoId=92000000";
-        let with_kw = LinkedInScraper::try_new(&format!("{base}&keywords=trading"))
+        let scraper = LinkedInScraper::new(LanguageService::new());
+        let with_kw = LinkedInParams::parse_url(&format!("{base}&keywords=trading"))
             .expect("valid url");
-        let without_kw = LinkedInScraper::try_new(base).expect("valid url");
+        let without_kw = LinkedInParams::parse_url(base).expect("valid url");
 
-        let a = with_kw.fetch_page(&page, 0).await.expect("fetch with keywords");
-        let b = without_kw
-            .fetch_page(&page, 0)
+        let a = scraper
+            .fetch_page(&page, &with_kw, 0)
+            .await
+            .expect("fetch with keywords");
+        let b = scraper
+            .fetch_page(&page, &without_kw, 0)
             .await
             .expect("fetch without keywords");
 
@@ -601,9 +605,9 @@ async fn test_linkedin_keywords_narrow_results() {
 #[ignore = "requires Chromium browser running with CDP and linkedin.com logged in"]
 async fn test_linkedin_search_page_has_cards() {
     with_browser(60, |browser| async move {
-        let scraper = LinkedInScraper::try_new("https://www.linkedin.com/jobs/search/")
-            .expect("valid linkedin url");
+        let scraper = LinkedInScraper::new(LanguageService::new());
         let search_url = "https://www.linkedin.com/jobs/search/";
+        let params = LinkedInParams::parse_url(search_url).expect("valid linkedin url");
         let page = browser
             .new_tab(search_url)
             .await
@@ -616,7 +620,10 @@ async fn test_linkedin_search_page_has_cards() {
             "jobs should appear on search page"
         );
 
-        let cards = scraper.scrape_page(&page).await.expect("scrape_page");
+        let cards = scraper
+            .scrape_page(&page, &params)
+            .await
+            .expect("scrape_page");
         assert!(!cards.is_empty(), "should find at least one job card");
 
         let first = &cards[0];
@@ -645,9 +652,9 @@ async fn test_linkedin_search_page_has_cards() {
 #[ignore = "requires Chromium browser running with CDP and linkedin.com logged in"]
 async fn test_linkedin_job_detail_fetch() {
     with_browser(60, |browser| async move {
-        let scraper = LinkedInScraper::try_new("https://www.linkedin.com/jobs/search/")
-            .expect("valid linkedin url");
+        let scraper = LinkedInScraper::new(LanguageService::new());
         let search_url = "https://www.linkedin.com/jobs/search/";
+        let params = LinkedInParams::parse_url(search_url).expect("valid linkedin url");
         let page = browser
             .new_tab(search_url)
             .await
@@ -660,7 +667,7 @@ async fn test_linkedin_job_detail_fetch() {
             "search page should load"
         );
 
-        let cards = scraper.scrape_page(&page).await.expect("scrape");
+        let cards = scraper.scrape_page(&page, &params).await.expect("scrape");
         assert!(!cards.is_empty(), "need at least one job for detail test");
         let job_id: u64 = cards[0].id.parse().expect("parse job id");
         println!("fetching detail for job id: {job_id}");
@@ -745,9 +752,9 @@ async fn test_linkedin_csrf_extracted_from_unquoted_jsessionid() {
 #[ignore = "requires Chromium browser running with CDP and linkedin.com logged in"]
 async fn test_linkedin_pagination_has_next_page() {
     with_browser(60, |browser| async move {
-        let scraper = LinkedInScraper::try_new("https://www.linkedin.com/jobs/search/")
-            .expect("valid linkedin url");
+        let scraper = LinkedInScraper::new(LanguageService::new());
         let search_url = "https://www.linkedin.com/jobs/search/";
+        let params = LinkedInParams::parse_url(search_url).expect("valid linkedin url");
         let page = browser
             .new_tab(search_url)
             .await
@@ -760,11 +767,14 @@ async fn test_linkedin_pagination_has_next_page() {
             "jobs should appear"
         );
 
-        let first_page = scraper.scrape_page(&page).await.expect("scrape first page");
+        let first_page = scraper
+            .scrape_page(&page, &params)
+            .await
+            .expect("scrape first page");
         assert!(!first_page.is_empty(), "first page should have jobs");
         let first_count = first_page.len();
         let total = scraper
-            .fetch_page(&page, 0)
+            .fetch_page(&page, &params, 0)
             .await
             .expect("fetch page 0")
             .total;
@@ -777,7 +787,7 @@ async fn test_linkedin_pagination_has_next_page() {
         }
 
         let second_page = scraper
-            .fetch_page(&page, first_count)
+            .fetch_page(&page, &params, first_count)
             .await
             .expect("fetch page 2")
             .cards;

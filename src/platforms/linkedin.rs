@@ -101,7 +101,7 @@ impl From<LinkedInJobDetailJs> for LinkedInJobDetail {
 }
 
 #[derive(Debug, Clone)]
-struct LinkedInParams {
+pub struct LinkedInParams {
     geo_id: String,
     title_ids: Vec<String>,
     industry_ids: Vec<String>,
@@ -128,7 +128,7 @@ impl Default for LinkedInParams {
 }
 
 impl LinkedInParams {
-    fn parse_url(url: &str) -> Result<Self> {
+    pub fn parse_url(url: &str) -> Result<Self> {
         let parsed = Url::parse(url).map_err(|e| anyhow::anyhow!("invalid LinkedIn URL: {e}"))?;
         let query: HashMap<String, String> = parsed.query_pairs().into_owned().collect();
 
@@ -205,17 +205,13 @@ impl LinkedInParams {
 }
 
 pub struct LinkedInScraper {
-    params: LinkedInParams,
     lang: crate::language::LanguageService,
 }
 
 impl LinkedInScraper {
-    pub fn try_new(url: &str) -> Result<Self> {
-        let params = LinkedInParams::parse_url(url)?;
-        Ok(Self {
-            params,
-            lang: crate::language::LanguageService::new(),
-        })
+    #[must_use]
+    pub fn new(lang: crate::language::LanguageService) -> Self {
+        Self { lang }
     }
 
     async fn ensure_linkedin_tab(&self, browser: &Browser) -> Result<()> {
@@ -236,15 +232,24 @@ impl LinkedInScraper {
             .await
     }
 
-    pub async fn fetch_page(&self, page: &Page, start: usize) -> Result<VoyagerCardsResult> {
-        let voyager_url = self.params.build_voyager_search_url(start);
+    pub async fn fetch_page(
+        &self,
+        page: &Page,
+        params: &LinkedInParams,
+        start: usize,
+    ) -> Result<VoyagerCardsResult> {
+        let voyager_url = params.build_voyager_search_url(start);
         let js = VOYAGER_FETCH_JS.replace(JS_URL_PLACEHOLDER, &voyager_url);
         let result: VoyagerCardsResult = page.evaluate(js.as_str()).await?.into_value()?;
         Ok(result)
     }
 
-    pub async fn scrape_page(&self, page: &Page) -> Result<Vec<LinkedInJobCard>> {
-        self.fetch_page(page, 0).await.map(|r| r.cards)
+    pub async fn scrape_page(
+        &self,
+        page: &Page,
+        params: &LinkedInParams,
+    ) -> Result<Vec<LinkedInJobCard>> {
+        self.fetch_page(page, params, 0).await.map(|r| r.cards)
     }
 
     async fn process_search_card(
@@ -333,6 +338,7 @@ impl PlatformClient for LinkedInScraper {
         if !host.ends_with("linkedin.com") {
             bail!("LinkedIn URL must be on linkedin.com subdomain");
         }
+        let params = LinkedInParams::parse_url(url)?;
 
         let page = browser.new_tab(url).await?;
         let loaded = Self::wait_for_jobs(&page).await?;
@@ -345,7 +351,7 @@ impl PlatformClient for LinkedInScraper {
         let _guard = CursorGuard::new();
 
         loop {
-            let result = self.fetch_page(&page, no_cards_fetched).await?;
+            let result = self.fetch_page(&page, &params, no_cards_fetched).await?;
             let total = result.total as usize;
             let cards = result.cards;
             let card_count = cards.len();
