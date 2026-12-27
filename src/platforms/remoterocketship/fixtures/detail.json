@@ -1,0 +1,33 @@
+{
+  "props": {
+    "pageProps": {
+      "jobOpening": {
+        "id": 21195316,
+        "created_at": "2026-12-24T17:14:38.142+00:00",
+        "roleTitle": "Software Engineer, ML",
+        "location": "Spain",
+        "locationCountries": null,
+        "locationCity": null,
+        "locationType": "remote",
+        "employmentType": "full-time",
+        "salaryRange": null,
+        "techStack": [
+          "Cloud",
+          "Python",
+          "PyTorch",
+          "Rust",
+          "C++"
+        ],
+        "slug": "software-engineer-ml-spain-remote",
+        "url": "https://jobs.ashbyhq.com/fundamental/55d5992b-a51d-46a8-b872-a3c00a9bba9b",
+        "roleDescription": "• Identify and eliminate bottlenecks in the research process by building tools, abstractions and workflows that accelerate reliable experiments\n• Guide long-term codebase development, balancing research flexibility with production readiness\n• Design abstractions for different model architectures, ensure experiment reproducibility and manage technical debt\n• Design tooling, workflows and architectural constraints for effective coding-agent use while preserving researchers' understanding\n• Define contracts between research code and dependent systems\n• Build and own CI, contract tests and automated verification for production reliability\n• Establish engineering practices for fast-moving ML research\n• Mentor research scientists in software design and development and shape team collaboration\n• Work alongside research scientists to shape software architecture, technical processes and engineering culture",
+        "roleRequirements": "• 5+ years of software engineering experience, with significant exposure to ML systems, data-intensive backends, training pipelines, distributed inference or similar\n• Strong software architecture skills and a track record of designing, evolving and maintaining complex codebases\n• Expert-level proficiency in Python and deep familiarity with PyTorch, or the ability to get fluent fast\n• Hands-on experience with modern ML research tooling, cloud infrastructure and agentic software development\n• Experience designing testing and verification systems that improve software reliability and development velocity\n• Excellent communication skills and the ability to influence technical direction across interdisciplinary teams\n• An appetite for open-ended engineering problems and the judgment to balance long-term software quality with the immediate needs of research\n• Nice to have: Experience with MLOps, CI/CD for machine learning and infrastructure-as-code\n• Nice to have: Experience working in an early-stage, fast-paced startup environment\n• Nice to have: A background or strong interest in tabular data, time series, data engineering or enterprise data architecture\n• Nice to have: Experience with other programming languages, particularly Rust, C++ or Go\n• Nice to have: Experience as a maintainer or core contributor to a widely used open-source library, particularly in machine learning or in a role involving architectural ownership\n• Nice to have: A bachelor's degree in Computer Science, Software Engineering or a related STEM field",
+        "benefits": "• Competitive compensation with salary and equity\n• Comprehensive health coverage for you and your dependents\n• Paid parental leave for all new parents, inclusive of adoptive and surrogate journeys\n• Relocation support for employees moving to join the team in one of our office locations\n• A mission-driven, low-ego culture that values diversity of thought, ownership, and bias toward action",
+        "company": {
+          "name": "Fundamental",
+          "slug": "fundamental-tech"
+        }
+      }
+    }
+  }
+}

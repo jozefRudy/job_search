@@ -933,6 +933,60 @@ async fn test_workatastartup_fetch_page() {
     .await;
 }
 
+// --- RemoteRocketship: SSR __NEXT_DATA__ fetch ---
+
+#[tokio::test]
+#[ignore = "requires Chromium browser running with CDP and Cloudflare-passing session"]
+async fn test_remoterocketship_fetch_page() {
+    use jobsearch::models::{Data, Platform};
+    use jobsearch::platforms::remoterocketship::{
+        RemoterocketshipScraper, hit_to_job, page_url, public_url,
+    };
+
+    with_browser(60, |browser| async move {
+        let base = "https://www.remoterocketship.com/jobs/rust/?locations=Europe&keywords=python&showRemoteJobs=true&showHybridJobs=false&showOnsiteJobs=false";
+        let page = browser.new_blank_tab().await.expect("blank tab");
+        let scraper = RemoterocketshipScraper;
+
+        let first = scraper
+            .fetch_page(&page, &page_url(base, 1).expect("page_url"))
+            .await
+            .expect("fetch page")
+            .expect("page 1 next data");
+        assert!(!first.jobs.is_empty(), "page 1 should contain jobs");
+        assert!(first.total > 0, "total job count should be present");
+        assert_eq!(first.jobs[0].location_type, "remote");
+
+        let detail = scraper
+            .fetch_detail(&page, &public_url(&first.jobs[0]))
+            .await
+            .expect("fetch detail");
+        assert!(!detail.location_type.is_empty(), "detail location type");
+        let job = hit_to_job(&first.jobs[0], &detail);
+        assert_eq!(job.platform, Platform::Remoterocketship);
+        assert!(!job.title.is_empty(), "mapped title");
+        assert!(job.remote, "mapped remote flag");
+        let Data::Remoterocketship { detail } = &job.raw else {
+            panic!("expected remoterocketship detail");
+        };
+        assert!(!detail.description.is_empty(), "mapped description");
+        assert!(!detail.requirements.is_empty(), "mapped requirements");
+        assert!(
+            detail.public_url.contains("/publicjobs/company/"),
+            "detail public url"
+        );
+
+        let far = scraper
+            .fetch_page(&page, &page_url(base, 10_000).expect("page_url"))
+            .await
+            .expect("fetch far page");
+        assert!(far.is_none(), "out-of-range page returns None");
+
+        page.close().await.ok();
+    })
+    .await;
+}
+
 // --- Wellfound: SSR Apollo-state fetch via logged-in tab ---
 
 #[tokio::test]

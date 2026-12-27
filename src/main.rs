@@ -192,6 +192,7 @@ async fn cmd_update(
 ) -> Result<()> {
     let lang = LanguageService::new();
     let (scraper, urls): (Box<dyn PlatformClient>, Vec<&str>) = match update_cmd.platform {
+        UpdatePlatform::Ats => return update_ats(db, settings).await,
         UpdatePlatform::LinkedIn => (
             Box::new(LinkedInScraper::new(lang)),
             url_strs(&settings.providers.linkedin.urls),
@@ -203,7 +204,6 @@ async fn cmd_update(
                 vec!["https://www.reddit.com"],
             )
         }
-        UpdatePlatform::Ats => return update_ats(db, settings).await,
         UpdatePlatform::Hackernews => {
             let llm = jobsearch::config::shared_llm(&settings.llm)?;
             (

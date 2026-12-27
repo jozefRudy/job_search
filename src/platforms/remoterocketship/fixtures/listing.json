@@ -1,0 +1,231 @@
+{
+  "props": {
+    "pageProps": {
+      "initialJobOpenings": [
+        {
+          "id": 21195316,
+          "created_at": "2026-12-24T17:14:38.142+00:00",
+          "dateDeleted": null,
+          "roleTitle": "Software Engineer, ML",
+          "requiredLanguages": [
+            "en"
+          ],
+          "jobDescriptionSummary": null,
+          "twoLineJobDescriptionSummary": "Software Engineer, ML accelerating foundation-model research and building reliable software systems at Fundamental, an enterprise AI research lab.\nWorking with research scientists on architecture, experiments, coding-agent workflows and production verification.",
+          "educationRequirementsCredentialCategory": null,
+          "url": "https://jobs.ashbyhq.com/fundamental/55d5992b-a51d-46a8-b872-a3c00a9bba9b",
+          "isOnLinkedIn": true,
+          "isEntryLevel": false,
+          "isJunior": false,
+          "isMidLevel": true,
+          "isSenior": true,
+          "isLead": false,
+          "salaryRange": null,
+          "techStack": [
+            "Cloud",
+            "Python",
+            "PyTorch",
+            "Rust",
+            "C++"
+          ],
+          "slug": "software-engineer-ml-spain-remote",
+          "isPromoted": false,
+          "employmentType": "full-time",
+          "location": "Spain",
+          "locationCountries": null,
+          "locationUSStates": null,
+          "locationCity": null,
+          "locationType": "remote",
+          "categorizedJobTitle": "Machine Learning Engineer",
+          "categorizedJobFunction": "Machine Learning Engineer",
+          "company": {
+            "id": 699444,
+            "name": "Fundamental",
+            "slug": "fundamental-tech",
+            "profilePicURL": "https://storage.googleapis.com/remote-rocket.appspot.com/Fundamental.jpeg",
+            "homePageURL": "https://fundamental.tech/",
+            "chatGPTIndustries": [
+              "Artificial Intelligence",
+              "Enterprise",
+              "SaaS"
+            ],
+            "linkedInURL": "https://www.linkedin.com/company/fundamentalhq",
+            "employeeRange": "51,200",
+            "fundingData": [],
+            "sponsorsH1B": false,
+            "sponsorsUKSkilledWorkerVisa": true,
+            "industrySpecialities": []
+          },
+          "ghostScore": 15,
+          "ghostSignals": {
+            "ratio": 0.1538,
+            "s_age": 0,
+            "s_fill": 0.133,
+            "s_ratio": 0.135,
+            "age_days": 3,
+            "s_revive": 0,
+            "s_salary": 1,
+            "headcount": 104,
+            "open_roles": 16,
+            "salary_listed": false,
+            "times_revived": 0,
+            "closed_jobs_365d": 15,
+            "slow_close_share": 0.1333,
+            "expected_fill_days": 57.1
+          },
+          "salaryEstimate": {
+            "minUsd": 61000,
+            "maxUsd": 107000,
+            "midUsd": 88000,
+            "method": "market_title_seniority",
+            "sampleSize": 13,
+            "basis": {
+              "country": "Spain",
+              "seniority": "senior",
+              "marketRows": 13,
+              "marketSource": "title_bucket",
+              "categorizedJobTitle": "Machine Learning Engineer"
+            }
+          }
+        },
+        {
+          "id": 21134185,
+          "created_at": "2026-12-18T13:10:12.537+00:00",
+          "dateDeleted": null,
+          "roleTitle": "Graduate Software Engineer – Open Source and Linux",
+          "requiredLanguages": [
+            "en"
+          ],
+          "jobDescriptionSummary": null,
+          "twoLineJobDescriptionSummary": "Graduate software engineer building Ubuntu and open-source software at Canonical. Writing performant code across Linux systems, developer tools, cloud infrastructure, and security.",
+          "educationRequirementsCredentialCategory": "bachelor degree",
+          "url": "https://boards.greenhouse.io/canonical/jobs/8456286",
+          "isOnLinkedIn": true,
+          "isEntryLevel": true,
+          "isJunior": false,
+          "isMidLevel": false,
+          "isSenior": false,
+          "isLead": false,
+          "salaryRange": null,
+          "techStack": [
+            "Java",
+            "JavaScript",
+            "Linux",
+            "Open Source",
+            "Python",
+            "Rust",
+            "C++",
+            "Go"
+          ],
+          "slug": "graduate-software-engineer-open-source-and-linux-worldwide-remote",
+          "isPromoted": false,
+          "employmentType": "full-time",
+          "location": "Worldwide",
+          "locationCountries": null,
+          "locationUSStates": null,
+          "locationCity": null,
+          "locationType": "remote",
+          "categorizedJobTitle": "Full-stack Engineer",
+          "categorizedJobFunction": "Software Engineer",
+          "company": {
+            "id": 1574,
+            "name": "Canonical",
+            "slug": "canonical",
+            "profilePicURL": "https://storage.googleapis.com/remote-rocket.appspot.com/Canonical.jpeg",
+            "homePageURL": "https://www.canonical.com",
+            "chatGPTIndustries": [
+              "Open Source",
+              "Cloud",
+              "Artificial Intelligence"
+            ],
+            "linkedInURL": "https://www.linkedin.com/company/canonical",
+            "employeeRange": "1001,5000",
+            "fundingData": [],
+            "sponsorsH1B": true,
+            "sponsorsUKSkilledWorkerVisa": true,
+            "industrySpecialities": [
+              "Open Source",
+              "Certification",
+              "OpenStack",
+              "Software Development",
+              "Containers",
+              "Kubernetes",
+              "AI/ML",
+              "Software Engineering",
+              "IoT",
+              "Operating Systems",
+              "Software Operations",
+              "Cloud computing",
+              "Public cloud"
+            ]
+          },
+          "ghostScore": 12,
+          "ghostSignals": {
+            "ratio": 0.0719,
+            "s_age": 0,
+            "s_fill": 0.143,
+            "s_ratio": 0,
+            "age_days": 9,
+            "s_revive": 0,
+            "s_salary": 1,
+            "headcount": 2212,
+            "open_roles": 159,
+            "salary_listed": false,
+            "times_revived": 0,
+            "closed_jobs_365d": 14,
+            "slow_close_share": 0.1429,
+            "expected_fill_days": 42.2
+          },
+          "salaryEstimate": {
+            "minUsd": 110000,
+            "maxUsd": 135000,
+            "midUsd": 123000,
+            "method": "market_title",
+            "sampleSize": 88,
+            "basis": {
+              "country": "Worldwide",
+              "marketRows": 88,
+              "marketSource": "title_bucket",
+              "categorizedJobTitle": "Full-stack Engineer"
+            }
+          }
+        }
+      ],
+      "initialTotalJobCount": 76,
+      "initialFilters": {
+        "seniorityFilters": [],
+        "locationFilters": [
+          "Europe"
+        ],
+        "locationCityFilters": [],
+        "showHybridJobs": false,
+        "showOnsiteJobs": false,
+        "showRemoteJobs": true,
+        "keywordFilters": [
+          "python"
+        ],
+        "excludedKeywordFilters": [],
+        "techStackFilters": [
+          "Rust"
+        ],
+        "requiredLanguagesFilters": [],
+        "excludeRequiredLanguagesFilters": [],
+        "jobTitleFilters": [
+          "Software Engineer"
+        ],
+        "companySizeFilters": [],
+        "employmentTypeFilters": [],
+        "visaFilter": null,
+        "minSalaryFilter": null,
+        "degreeRequiredFilter": null,
+        "isOnLinkedInFilter": null,
+        "hideGhostJobsFilter": null,
+        "industriesFilters": [],
+        "excludeIndustriesFilters": [],
+        "sortType": "DateAdded",
+        "page": 1,
+        "publicPageLinks": true
+      }
+    }
+  }
+}
