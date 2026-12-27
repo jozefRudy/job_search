@@ -193,7 +193,13 @@ async fn cmd_update(
     let lang = LanguageService::new();
     let (scraper, urls): (Box<dyn PlatformClient>, Vec<&str>) = match update_cmd.platform {
         UpdatePlatform::LinkedIn => return update_linkedin(db, browser, settings).await,
-        UpdatePlatform::Reddit => return update_reddit(db, browser, settings).await,
+        UpdatePlatform::Reddit => {
+            let llm = jobsearch::config::shared_llm(&settings.llm)?;
+            (
+                Box::new(RedditScraper::new(llm, settings.personal_info.location)),
+                vec!["https://www.reddit.com"],
+            )
+        }
         UpdatePlatform::Ats => return update_ats(db, settings).await,
         UpdatePlatform::Hackernews => {
             let llm = jobsearch::config::shared_llm(&settings.llm)?;
@@ -267,19 +273,6 @@ async fn update_linkedin(db: &Db, browser: &BrowserManager, settings: &Settings)
         fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
     }
     Ok(())
-}
-
-async fn update_reddit(db: &Db, browser: &BrowserManager, settings: &Settings) -> Result<()> {
-    let llm = jobsearch::config::shared_llm(&settings.llm)?;
-    let scraper = RedditScraper::new(llm, settings.personal_info.location)?;
-    fetch_and_store(
-        db,
-        browser,
-        &scraper,
-        "https://www.reddit.com",
-        settings.pause_ms,
-    )
-    .await
 }
 
 async fn update_ats(db: &Db, settings: &Settings) -> Result<()> {

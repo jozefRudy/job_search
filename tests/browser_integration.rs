@@ -804,8 +804,7 @@ async fn test_reddit_fetch_rust() {
                 patterns::limits::ConcurrencyLimits::default(),
             ),
             jobsearch::region::Region::Europe,
-        )
-        .expect("RedditScraper should be created");
+        );
         let page = browser
             .new_tab("https://www.reddit.com")
             .await

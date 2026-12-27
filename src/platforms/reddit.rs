@@ -84,11 +84,12 @@ pub struct RedditScraper {
 }
 
 impl RedditScraper {
-    pub fn new(llm: ChatLlm, location: crate::region::Region) -> Result<Self> {
-        Ok(Self {
+    #[must_use]
+    pub fn new(llm: ChatLlm, location: crate::region::Region) -> Self {
+        Self {
             llm,
             context: format!("Candidate location: {location}"),
-        })
+        }
     }
 
     async fn extract_fields(&self, body: &str) -> Result<RustFields> {
