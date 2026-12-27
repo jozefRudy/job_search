@@ -18,6 +18,7 @@ Supported providers:
 - [Wellfound](https://wellfound.com/jobs)
 - [JustJoin.it](https://justjoin.it/)
 - [RemoteRocketship](https://www.remoterocketship.com/)
+- [Jobicy](https://jobicy.com/)
 - ATS boards: [Greenhouse](https://www.greenhouse.com/), [Ashby](https://www.ashbyhq.com/), [Lever](https://www.lever.co/) - every company (board) in the [jobseek](https://github.com/colophon-group/jobseek) repo
 
 ## Installation
@@ -65,7 +66,7 @@ urls = ["https://www.upwork.com/nx/search/jobs/?q=trading&sort=recency&per_page=
 
 The LLM section points at an OpenAI-compatible chat API, and only the Hacker News and Reddit scrapers use it - to pull structured fields (title, remote, salary, country) out of free-form "Who's Hiring" comments. The ATS ingest uses the separate `[typesafe]` judge instead: one call per unique set of posting locations, deciding whether a remote role allows your region. Every other provider is scraped from the DOM and makes no model call. The key is still validated up front, though: `jobsearch update` resolves `api_key_env` before dispatching to any provider, so a missing or blank key fails every `update` run, and the HN/Reddit paths add a cheap health-check call so a wrong key or model fails fast.
 
-Scraping runs through a real Chromium-based browser (configured under `[browser]`), driven over CDP. Before running `update`, make sure the browser is running and that you're logged in where required (Upwork, LinkedIn, Work at a Startup). Commands attach to the running browser session. The ATS ingest and JustJoin.it are plain HTTP JSON against public APIs, so they need no browser and no login.
+Scraping runs through a real Chromium-based browser (configured under `[browser]`), driven over CDP. Before running `update`, make sure the browser is running and that you're logged in where required (Upwork, LinkedIn, Work at a Startup). Commands attach to the running browser session.
 
 ## Workflow
 
@@ -85,6 +86,7 @@ jobsearch update workatastartup
 jobsearch update wellfound
 jobsearch update justjoin
 jobsearch update remoterocketship
+jobsearch update jobicy
 jobsearch update ats # greenhouse, ashby, lever
 ```
 
