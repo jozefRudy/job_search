@@ -23,9 +23,12 @@ const sizeMap: Record<Size, string> = {
   lg: "prose-lg",
 };
 
+const UNICODE_BULLET_RE = /^[ \t]*•\s+/gm;
+
 export function Markdown(props: MarkdownProps) {
   const html = () => {
-    const parsed = marked.parse(props.text, { async: false }) as string;
+    const text = props.text.replace(UNICODE_BULLET_RE, "- ");
+    const parsed = marked.parse(text, { async: false }) as string;
     return DOMPurify.sanitize(parsed);
   };
   return (
