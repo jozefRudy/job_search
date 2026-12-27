@@ -169,13 +169,14 @@ pub fn page_url(url: &str, page: u32) -> Result<String> {
     }
     let params_without_page: Vec<(String, String)> = parsed
         .query_pairs()
-        .filter(|(k, _)| k != "page")
+        .filter(|(k, _)| k != "page" && k != "sort")
         .map(|(k, v)| (k.into_owned(), v.into_owned()))
         .collect();
     parsed
         .query_pairs_mut()
         .clear()
         .extend_pairs(params_without_page)
+        .append_pair("sort", "DateAdded")
         .append_pair("page", &page.to_string());
     Ok(parsed.to_string())
 }
@@ -387,6 +388,7 @@ mod tests {
         let url = "https://www.remoterocketship.com/jobs/software-engineer/?locations=Europe&keywords=rust,python,dotnet&showRemoteJobs=true&showHybridJobs=false&showOnsiteJobs=false";
         let next = page_url(url, 2).expect("valid url");
         assert!(next.contains("locations=Europe"));
+        assert!(next.contains("sort=DateAdded"));
         assert!(next.contains("page=2"));
         assert!(
             page_url(
