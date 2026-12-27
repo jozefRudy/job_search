@@ -22,6 +22,7 @@ use jobsearch::{
         linkedin::LinkedInScraper,
         nofluffjobs::NoFluffJobsScraper,
         reddit::RedditScraper,
+        remoterocketship::RemoterocketshipScraper,
         upwork::UpworkScraper,
         wellfound::WellfoundScraper,
         workatastartup::WorkatastartupScraper,
@@ -190,102 +191,95 @@ async fn cmd_update(
     settings: &Settings,
 ) -> Result<()> {
     let lang = LanguageService::new();
-    match update_cmd.platform {
-        UpdatePlatform::Upwork => {
-            if settings.providers.upwork.urls.is_empty() {
-                bail!("no URLs configured for upwork in jobsearch.toml");
-            }
-            let scraper = UpworkScraper::new();
-            for url in &settings.providers.upwork.urls {
-                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
-            }
-        }
-        UpdatePlatform::Nofluff => {
-            if settings.providers.nofluffjobs.urls.is_empty() {
-                bail!("no URLs configured for nofluffjobs in jobsearch.toml");
-            }
-            let scraper = NoFluffJobsScraper::new(lang);
-            for url in &settings.providers.nofluffjobs.urls {
-                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
-            }
-        }
-        UpdatePlatform::Efinancialcareers => {
-            if settings.providers.efinancialcareers.urls.is_empty() {
-                bail!("no URLs configured for efinancialcareers in jobsearch.toml");
-            }
-            let scraper = EfinancialcareersScraper::new(lang);
-            for url in &settings.providers.efinancialcareers.urls {
-                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
-            }
+    let (scraper, urls): (Box<dyn PlatformClient>, Vec<&str>) = match update_cmd.platform {
+        UpdatePlatform::Ats => return update_ats(db, settings).await,
+        UpdatePlatform::LinkedIn => (
+            Box::new(LinkedInScraper::new(lang)),
+            url_strs(&settings.providers.linkedin.urls),
+        ),
+        UpdatePlatform::Reddit => {
+            let llm = jobsearch::config::shared_llm(&settings.llm)?;
+            (
+                Box::new(RedditScraper::new(llm, settings.personal_info.location)),
+                vec!["https://www.reddit.com"],
+            )
         }
         UpdatePlatform::Hackernews => {
             let llm = jobsearch::config::shared_llm(&settings.llm)?;
-            let scraper = HackerNewsScraper::new(llm, settings.personal_info.location);
-            fetch_and_store(db, browser, &scraper, ALGOLIA_URL, settings.pause_ms).await?;
-        }
-        UpdatePlatform::LinkedIn => {
-            if settings.providers.linkedin.urls.is_empty() {
-                bail!("no URLs configured for linkedin in jobsearch.toml");
-            }
-            for url in &settings.providers.linkedin.urls {
-                let scraper = LinkedInScraper::try_new(url)?;
-                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
-            }
-        }
-        UpdatePlatform::Reddit => {
-            let llm = jobsearch::config::shared_llm(&settings.llm)?;
-            let scraper = RedditScraper::new(llm, settings.personal_info.location)?;
-            fetch_and_store(
-                db,
-                browser,
-                &scraper,
-                "https://www.reddit.com",
-                settings.pause_ms,
+            (
+                Box::new(HackerNewsScraper::new(llm, settings.personal_info.location)),
+                vec![ALGOLIA_URL],
             )
-            .await?;
         }
-        UpdatePlatform::Workatastartup => {
-            if settings.providers.workatastartup.urls.is_empty() {
-                bail!("no URLs configured for workatastartup in jobsearch.toml");
-            }
-            let scraper = WorkatastartupScraper::new();
-            for url in &settings.providers.workatastartup.urls {
-                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
-            }
-        }
-        UpdatePlatform::Ats => {
-            let client = reqwest::Client::new();
-            let judge = jobsearch::platforms::ats::judge::Judge::new(&settings.typesafe)?;
-            judge.check().await?;
-            let summary = jobsearch::platforms::ats::fetch_and_store(
-                &client,
-                db,
-                &judge,
-                settings.personal_info.location,
-            )
-            .await
-            .context("ats ingest failed")?;
-            eprintln!("    {summary}");
-        }
-        UpdatePlatform::Wellfound => {
-            if settings.providers.wellfound.urls.is_empty() {
-                bail!("no URLs configured for wellfound in jobsearch.toml");
-            }
-            let scraper = WellfoundScraper::new(lang, settings.personal_info.location);
-            for url in &settings.providers.wellfound.urls {
-                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
-            }
-        }
-        UpdatePlatform::Justjoin => {
-            if settings.providers.justjoin.urls.is_empty() {
-                bail!("no URLs configured for justjoin in jobsearch.toml");
-            }
-            let scraper = JustjoinScraper::new(lang);
-            for url in &settings.providers.justjoin.urls {
-                fetch_and_store(db, browser, &scraper, url, settings.pause_ms).await?;
-            }
-        }
+        UpdatePlatform::Upwork => (
+            Box::new(UpworkScraper::new()),
+            url_strs(&settings.providers.upwork.urls),
+        ),
+        UpdatePlatform::Nofluff => (
+            Box::new(NoFluffJobsScraper::new(lang)),
+            url_strs(&settings.providers.nofluffjobs.urls),
+        ),
+        UpdatePlatform::Efinancialcareers => (
+            Box::new(EfinancialcareersScraper::new(lang)),
+            url_strs(&settings.providers.efinancialcareers.urls),
+        ),
+        UpdatePlatform::Workatastartup => (
+            Box::new(WorkatastartupScraper::new()),
+            url_strs(&settings.providers.workatastartup.urls),
+        ),
+        UpdatePlatform::Wellfound => (
+            Box::new(WellfoundScraper::new(lang, settings.personal_info.location)),
+            url_strs(&settings.providers.wellfound.urls),
+        ),
+        UpdatePlatform::Justjoin => (
+            Box::new(JustjoinScraper::new(lang)),
+            url_strs(&settings.providers.justjoin.urls),
+        ),
+        UpdatePlatform::Remoterocketship => (
+            Box::new(RemoterocketshipScraper::new(lang)),
+            url_strs(&settings.providers.remoterocketship.urls),
+        ),
+    };
+    update_urls(db, browser, settings, &urls, scraper.as_ref()).await?;
+    Ok(())
+}
+
+fn url_strs(urls: &[String]) -> Vec<&str> {
+    urls.iter().map(String::as_str).collect()
+}
+
+async fn update_urls(
+    db: &Db,
+    browser: &BrowserManager,
+    settings: &Settings,
+    urls: &[&str],
+    scraper: &dyn PlatformClient,
+) -> Result<()> {
+    if urls.is_empty() {
+        bail!(
+            "no URLs configured for {} in jobsearch.toml",
+            scraper.name()
+        );
     }
+    for &url in urls {
+        fetch_and_store(db, browser, scraper, url, settings.pause_ms).await?;
+    }
+    Ok(())
+}
+
+async fn update_ats(db: &Db, settings: &Settings) -> Result<()> {
+    let client = reqwest::Client::new();
+    let judge = jobsearch::platforms::ats::judge::Judge::new(&settings.typesafe)?;
+    judge.check().await?;
+    let summary = jobsearch::platforms::ats::fetch_and_store(
+        &client,
+        db,
+        &judge,
+        settings.personal_info.location,
+    )
+    .await
+    .context("ats ingest failed")?;
+    eprintln!("    {summary}");
     Ok(())
 }
 
@@ -348,6 +342,9 @@ fn target_query(target: ListTarget) -> (JobFilter, Sort, Option<String>) {
         ListTarget::Justjoin(args) => {
             common_query(args.common, args.sort, Some(Platform::Justjoin))
         }
+        ListTarget::Remoterocketship(args) => {
+            common_query(args.common, args.sort, Some(Platform::Remoterocketship))
+        }
     }
 }
 
@@ -365,7 +362,7 @@ async fn cmd_list_with_target(
 async fn fetch_and_store(
     db: &Db,
     manager: &BrowserManager,
-    client: &impl PlatformClient,
+    client: &dyn PlatformClient,
     url: &str,
     pause_ms: u64,
 ) -> Result<()> {

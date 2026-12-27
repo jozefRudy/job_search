@@ -96,6 +96,7 @@ pub struct Providers {
     pub workatastartup: ProviderConfig,
     pub wellfound: ProviderConfig,
     pub justjoin: ProviderConfig,
+    pub remoterocketship: ProviderConfig,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -156,6 +157,9 @@ impl Settings {
                 },
                 justjoin: ProviderConfig {
                     urls: vec!["https://justjoin.it/api/candidate-api/offers?remoteWorkOptions=remote&experienceLevels=mid&experienceLevels=senior&withSalary=true&languages=en&sortBy=publishedAt&orderBy=descending".to_string()],
+                },
+                remoterocketship: ProviderConfig {
+                    urls: vec!["https://www.remoterocketship.com/jobs/software-engineer/?locations=Europe&keywords=rust,python,dotnet&showRemoteJobs=true&showHybridJobs=false&showOnsiteJobs=false".to_string()],
                 },
             },
         }

@@ -207,6 +207,9 @@ export function JobDetailContent(props: { job: Job }) {
       <Show when={j.platform === "justjoin"}>
         <JustjoinDetail job={j} />
       </Show>
+      <Show when={j.platform === "remoterocketship"}>
+        <RemoterocketshipDetail job={j} />
+      </Show>
       <Show when={isAts(j.raw)}>
         <AtsDetail job={j} />
       </Show>
@@ -557,6 +560,55 @@ export function JustjoinDetail(props: { job: Job }) {
           </DetailList>
           <Show when={d.description} keyed>
             {(text) => <MarkdownDescription label="Description" text={text} />}
+          </Show>
+        </Stack>
+      </div>
+    </div>
+  );
+}
+
+export function RemoterocketshipDetail(props: { job: Job }) {
+  const raw = props.job.raw;
+  if (raw.platform !== "remoterocketship") return null;
+  const d = raw.detail;
+  return (
+    <div class="card bg-base-200">
+      <div class="card-body">
+        <h3 class="card-title text-lg">Details</h3>
+        <Stack gap="sm">
+          <DetailList>
+            <DetailRow label="Company" value={d.company} />
+            <DetailRow label="Location" value={d.location} />
+            <DetailRow
+              label="Location countries"
+              value={d.location_countries.join(", ")}
+            />
+            <DetailRow label="Location type" value={d.location_type} />
+            <DetailRow label="Employment type" value={d.employment_type} />
+            <DetailRow label="Salary" value={d.salary} />
+            <DetailRow label="Tech stack" value={d.tech_stack.join(", ")} />
+            <DetailRow
+              label="Job page"
+              value={
+                d.public_url ? (
+                  <a
+                    class="link link-primary break-all"
+                    href={d.public_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {d.public_url}
+                  </a>
+                ) : undefined
+              }
+            />
+            <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />
+          </DetailList>
+          <Show when={d.description} keyed>
+            {(text) => <MarkdownDescription label="Description" text={text} />}
+          </Show>
+          <Show when={d.requirements} keyed>
+            {(text) => <MarkdownDescription label="Requirements" text={text} />}
           </Show>
         </Stack>
       </div>

@@ -2,7 +2,7 @@ use chromiumoxide::browser::Browser;
 use futures::FutureExt;
 use jobsearch::browser::{BrowserExt, BrowserManager};
 use jobsearch::language::LanguageService;
-use jobsearch::platforms::linkedin::{LinkedInScraper, fetch_job_detail};
+use jobsearch::platforms::linkedin::{LinkedInParams, LinkedInScraper, fetch_job_detail};
 use jobsearch::platforms::upwork::{UPWORK_ID_PREFIX, UpworkScraper};
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -568,13 +568,17 @@ async fn test_linkedin_keywords_narrow_results() {
         );
 
         let base = "https://www.linkedin.com/jobs/search/?f_I=4&f_T=9,25201,39,25194&f_TPR=r2592000&f_WT=2&geoId=92000000";
-        let with_kw = LinkedInScraper::try_new(&format!("{base}&keywords=trading"))
+        let scraper = LinkedInScraper::new(LanguageService::new());
+        let with_kw = LinkedInParams::parse_url(&format!("{base}&keywords=trading"))
             .expect("valid url");
-        let without_kw = LinkedInScraper::try_new(base).expect("valid url");
+        let without_kw = LinkedInParams::parse_url(base).expect("valid url");
 
-        let a = with_kw.fetch_page(&page, 0).await.expect("fetch with keywords");
-        let b = without_kw
-            .fetch_page(&page, 0)
+        let a = scraper
+            .fetch_page(&page, &with_kw, 0)
+            .await
+            .expect("fetch with keywords");
+        let b = scraper
+            .fetch_page(&page, &without_kw, 0)
             .await
             .expect("fetch without keywords");
 
@@ -601,9 +605,9 @@ async fn test_linkedin_keywords_narrow_results() {
 #[ignore = "requires Chromium browser running with CDP and linkedin.com logged in"]
 async fn test_linkedin_search_page_has_cards() {
     with_browser(60, |browser| async move {
-        let scraper = LinkedInScraper::try_new("https://www.linkedin.com/jobs/search/")
-            .expect("valid linkedin url");
+        let scraper = LinkedInScraper::new(LanguageService::new());
         let search_url = "https://www.linkedin.com/jobs/search/";
+        let params = LinkedInParams::parse_url(search_url).expect("valid linkedin url");
         let page = browser
             .new_tab(search_url)
             .await
@@ -616,7 +620,10 @@ async fn test_linkedin_search_page_has_cards() {
             "jobs should appear on search page"
         );
 
-        let cards = scraper.scrape_page(&page).await.expect("scrape_page");
+        let cards = scraper
+            .scrape_page(&page, &params)
+            .await
+            .expect("scrape_page");
         assert!(!cards.is_empty(), "should find at least one job card");
 
         let first = &cards[0];
@@ -645,9 +652,9 @@ async fn test_linkedin_search_page_has_cards() {
 #[ignore = "requires Chromium browser running with CDP and linkedin.com logged in"]
 async fn test_linkedin_job_detail_fetch() {
     with_browser(60, |browser| async move {
-        let scraper = LinkedInScraper::try_new("https://www.linkedin.com/jobs/search/")
-            .expect("valid linkedin url");
+        let scraper = LinkedInScraper::new(LanguageService::new());
         let search_url = "https://www.linkedin.com/jobs/search/";
+        let params = LinkedInParams::parse_url(search_url).expect("valid linkedin url");
         let page = browser
             .new_tab(search_url)
             .await
@@ -660,7 +667,7 @@ async fn test_linkedin_job_detail_fetch() {
             "search page should load"
         );
 
-        let cards = scraper.scrape_page(&page).await.expect("scrape");
+        let cards = scraper.scrape_page(&page, &params).await.expect("scrape");
         assert!(!cards.is_empty(), "need at least one job for detail test");
         let job_id: u64 = cards[0].id.parse().expect("parse job id");
         println!("fetching detail for job id: {job_id}");
@@ -745,9 +752,9 @@ async fn test_linkedin_csrf_extracted_from_unquoted_jsessionid() {
 #[ignore = "requires Chromium browser running with CDP and linkedin.com logged in"]
 async fn test_linkedin_pagination_has_next_page() {
     with_browser(60, |browser| async move {
-        let scraper = LinkedInScraper::try_new("https://www.linkedin.com/jobs/search/")
-            .expect("valid linkedin url");
+        let scraper = LinkedInScraper::new(LanguageService::new());
         let search_url = "https://www.linkedin.com/jobs/search/";
+        let params = LinkedInParams::parse_url(search_url).expect("valid linkedin url");
         let page = browser
             .new_tab(search_url)
             .await
@@ -760,11 +767,14 @@ async fn test_linkedin_pagination_has_next_page() {
             "jobs should appear"
         );
 
-        let first_page = scraper.scrape_page(&page).await.expect("scrape first page");
+        let first_page = scraper
+            .scrape_page(&page, &params)
+            .await
+            .expect("scrape first page");
         assert!(!first_page.is_empty(), "first page should have jobs");
         let first_count = first_page.len();
         let total = scraper
-            .fetch_page(&page, 0)
+            .fetch_page(&page, &params, 0)
             .await
             .expect("fetch page 0")
             .total;
@@ -777,7 +787,7 @@ async fn test_linkedin_pagination_has_next_page() {
         }
 
         let second_page = scraper
-            .fetch_page(&page, first_count)
+            .fetch_page(&page, &params, first_count)
             .await
             .expect("fetch page 2")
             .cards;
@@ -804,8 +814,7 @@ async fn test_reddit_fetch_rust() {
                 patterns::limits::ConcurrencyLimits::default(),
             ),
             jobsearch::region::Region::Europe,
-        )
-        .expect("RedditScraper should be created");
+        );
         let page = browser
             .new_tab("https://www.reddit.com")
             .await
@@ -918,6 +927,60 @@ async fn test_workatastartup_fetch_page() {
             "{}",
             serde_json::to_string_pretty(first).expect("serialize hit")
         );
+
+        page.close().await.ok();
+    })
+    .await;
+}
+
+// --- RemoteRocketship: SSR __NEXT_DATA__ fetch ---
+
+#[tokio::test]
+#[ignore = "requires Chromium browser running with CDP and Cloudflare-passing session"]
+async fn test_remoterocketship_fetch_page() {
+    use jobsearch::models::{Data, Platform};
+    use jobsearch::platforms::remoterocketship::{
+        RemoterocketshipScraper, hit_to_job, page_url, public_url,
+    };
+
+    with_browser(60, |browser| async move {
+        let base = "https://www.remoterocketship.com/jobs/rust/?locations=Europe&keywords=python&showRemoteJobs=true&showHybridJobs=false&showOnsiteJobs=false";
+        let page = browser.new_blank_tab().await.expect("blank tab");
+        let scraper = RemoterocketshipScraper::new(LanguageService::new());
+
+        let first = scraper
+            .fetch_page(&page, &page_url(base, 1).expect("page_url"))
+            .await
+            .expect("fetch page")
+            .expect("page 1 next data");
+        assert!(!first.jobs.is_empty(), "page 1 should contain jobs");
+        assert!(first.total > 0, "total job count should be present");
+        assert_eq!(first.jobs[0].location_type, "remote");
+
+        let detail = scraper
+            .fetch_detail(&page, &public_url(&first.jobs[0]))
+            .await
+            .expect("fetch detail");
+        assert!(!detail.location_type.is_empty(), "detail location type");
+        let job = hit_to_job(&first.jobs[0], &detail);
+        assert_eq!(job.platform, Platform::Remoterocketship);
+        assert!(!job.title.is_empty(), "mapped title");
+        assert!(job.remote, "mapped remote flag");
+        let Data::Remoterocketship { detail } = &job.raw else {
+            panic!("expected remoterocketship detail");
+        };
+        assert!(!detail.description.is_empty(), "mapped description");
+        assert!(!detail.requirements.is_empty(), "mapped requirements");
+        assert!(
+            detail.public_url.contains("/publicjobs/company/"),
+            "detail public url"
+        );
+
+        let far = scraper
+            .fetch_page(&page, &page_url(base, 10_000).expect("page_url"))
+            .await
+            .expect("fetch far page");
+        assert!(far.is_none(), "out-of-range page returns None");
 
         page.close().await.ok();
     })

@@ -679,6 +679,9 @@ mod tests {
             Platform::Justjoin => Data::Justjoin {
                 detail: crate::models::JustjoinJobDetail::default(),
             },
+            Platform::Remoterocketship => Data::Remoterocketship {
+                detail: crate::models::RemoterocketshipJobDetail::default(),
+            },
             Platform::Greenhouse => Data::Greenhouse {
                 detail: crate::models::AtsJobDetail::default(),
             },
