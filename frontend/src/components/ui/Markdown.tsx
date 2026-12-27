@@ -24,10 +24,13 @@ const sizeMap: Record<Size, string> = {
 };
 
 const BULLET_RE = /^[ \t]*•[ \t]+/gm;
+const ADJACENT_BOLD_RE = /\*\*\*\*/g;
 
 export function Markdown(props: MarkdownProps) {
   const html = () => {
-    const text = props.text.replace(BULLET_RE, "- ");
+    const text = props.text
+      .replace(BULLET_RE, "- ")
+      .replace(ADJACENT_BOLD_RE, "");
     const parsed = marked.parse(text, { async: false }) as string;
     return DOMPurify.sanitize(parsed);
   };
