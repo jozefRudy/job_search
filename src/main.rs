@@ -236,7 +236,7 @@ async fn cmd_update(
             url_strs(&settings.providers.justjoin.urls),
         ),
         UpdatePlatform::Remoterocketship => (
-            Box::new(RemoterocketshipScraper),
+            Box::new(RemoterocketshipScraper::new(lang)),
             url_strs(&settings.providers.remoterocketship.urls),
         ),
     };

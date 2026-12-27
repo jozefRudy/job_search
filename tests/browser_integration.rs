@@ -946,7 +946,7 @@ async fn test_remoterocketship_fetch_page() {
     with_browser(60, |browser| async move {
         let base = "https://www.remoterocketship.com/jobs/rust/?locations=Europe&keywords=python&showRemoteJobs=true&showHybridJobs=false&showOnsiteJobs=false";
         let page = browser.new_blank_tab().await.expect("blank tab");
-        let scraper = RemoterocketshipScraper;
+        let scraper = RemoterocketshipScraper::new(LanguageService::new());
 
         let first = scraper
             .fetch_page(&page, &page_url(base, 1).expect("page_url"))

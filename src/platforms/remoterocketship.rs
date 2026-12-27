@@ -1,7 +1,9 @@
-use crate::browser::wait_for_with_challenge_recovery;
-use crate::db::Db;
-use crate::models::{Data, NewJob, Platform, RemoterocketshipJobDetail};
+use crate::browser::{BrowserExt, wait_for_with_challenge_recovery};
+use crate::db::{Db, UpsertResult};
+use crate::language::LanguageService;
+use crate::models::{Data, NewJob, Platform, RemoterocketshipJobDetail, classify_language};
 use crate::platforms::{FetchState, PlatformClient};
+use crate::term::CursorGuard;
 use anyhow::{Result, bail};
 use async_trait::async_trait;
 use chromiumoxide::Page;
@@ -9,7 +11,10 @@ use chromiumoxide::browser::Browser;
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use std::time::Duration;
+use tokio::time::sleep;
 
+const MAX_JOB_AGE_DAYS: i64 = 31;
+const PAGE_SIZE: usize = 20;
 const CHALLENGE_JS: &str =
     "document.title.includes('Just a moment') || !!document.querySelector('#cf-challenge-running')";
 const READY_JS: &str = "!!document.getElementById('__NEXT_DATA__') || document.title.includes('404') || document.body?.innerText?.includes('could not be found')";
@@ -168,9 +173,16 @@ pub fn page_url(url: &str, page: u32) -> Result<String> {
     Ok(parsed.to_string())
 }
 
-pub struct RemoterocketshipScraper;
+pub struct RemoterocketshipScraper {
+    lang: LanguageService,
+}
 
 impl RemoterocketshipScraper {
+    #[must_use]
+    pub fn new(lang: LanguageService) -> Self {
+        Self { lang }
+    }
+
     pub async fn fetch_page(&self, page: &Page, url: &str) -> Result<Option<ListingPage>> {
         let Some(json) = Self::load_next_data(page, url).await? else {
             return Ok(None);
@@ -211,12 +223,99 @@ impl PlatformClient for RemoterocketshipScraper {
 
     async fn fetch_with_browser(
         &self,
-        _browser: &Browser,
-        _db: &Db,
-        _url: &str,
-        _pause_ms: u64,
+        browser: &Browser,
+        db: &Db,
+        url: &str,
+        pause_ms: u64,
     ) -> Result<FetchState> {
-        bail!("remoterocketship scraper not implemented yet")
+        let page = browser.new_blank_tab().await?;
+        let mut state = FetchState::new();
+        let _guard = CursorGuard::new();
+        let cutoff = Utc::now() - chrono::Duration::days(MAX_JOB_AGE_DAYS);
+        let mut page_num = 1u32;
+        let mut previous_first_id = None;
+
+        loop {
+            let Some(listing) = self.fetch_page(&page, &page_url(url, page_num)?).await? else {
+                break;
+            };
+            if listing.jobs.is_empty() {
+                break;
+            }
+            let first_id = listing.jobs[0].id;
+            if previous_first_id == Some(first_id) || listing.jobs[0].created_at < cutoff {
+                break;
+            }
+            previous_first_id = Some(first_id);
+            let is_last_page =
+                listing.jobs.len() < PAGE_SIZE || page_num as usize * PAGE_SIZE >= listing.total;
+
+            for hit in &listing.jobs {
+                let external_id = hit.id.to_string();
+                if hit.created_at < cutoff {
+                    state.inc_skipped();
+                } else if db
+                    .job_updated_at(&Platform::Remoterocketship, &external_id)
+                    .await?
+                    .is_some()
+                {
+                    state.inc_existing();
+                } else if db
+                    .is_rejected(&Platform::Remoterocketship, &external_id)
+                    .await?
+                {
+                    state.inc_skipped();
+                } else {
+                    sleep(Duration::from_millis(pause_ms)).await;
+                    match self.fetch_detail(&page, &public_url(hit)).await {
+                        Ok(detail) => {
+                            let job = hit_to_job(hit, &detail);
+                            if classify_language(&self.lang, &job).await? {
+                                match db.upsert_job(&job).await? {
+                                    UpsertResult::New(_) => state.inc_new(),
+                                    UpsertResult::Updated(_) => state.inc_existing(),
+                                    UpsertResult::Duplicate(_) => {
+                                        state.inc_existing();
+                                        db.mark_rejected(
+                                            &Platform::Remoterocketship,
+                                            &external_id,
+                                            "duplicate",
+                                        )
+                                        .await?;
+                                    }
+                                }
+                            } else {
+                                state.inc_skipped();
+                                db.mark_rejected(
+                                    &Platform::Remoterocketship,
+                                    &external_id,
+                                    "non_english",
+                                )
+                                .await?;
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!(
+                                "\n    Warning: failed to fetch detail for {external_id}: {e}"
+                            );
+                        }
+                    }
+                }
+                eprint!(
+                    "{}",
+                    state.progress_line(Some(listing.total), &hit.role_title)
+                );
+            }
+
+            if is_last_page {
+                break;
+            }
+            page_num += 1;
+            sleep(Duration::from_millis(pause_ms)).await;
+        }
+
+        page.close().await.ok();
+        Ok(state)
     }
 }
 

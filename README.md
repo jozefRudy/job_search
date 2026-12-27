@@ -17,6 +17,7 @@ Supported providers:
 - [Work at a Startup](https://www.workatastartup.com/jobs)
 - [Wellfound](https://wellfound.com/jobs)
 - [JustJoin.it](https://justjoin.it/)
+- [RemoteRocketship](https://www.remoterocketship.com/)
 - ATS boards: [Greenhouse](https://www.greenhouse.com/), [Ashby](https://www.ashbyhq.com/), [Lever](https://www.lever.co/) - every company (board) in the [jobseek](https://github.com/colophon-group/jobseek) repo
 
 ## Installation
@@ -83,6 +84,7 @@ jobsearch update reddit
 jobsearch update workatastartup
 jobsearch update wellfound
 jobsearch update justjoin
+jobsearch update remoterocketship
 jobsearch update ats # greenhouse, ashby, lever
 ```
 
