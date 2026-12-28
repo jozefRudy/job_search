@@ -101,6 +101,8 @@ pub enum ListTarget {
     Jobicy(PlatformListArgs),
     /// List Remote OK jobs
     Remoteok(PlatformListArgs),
+    /// List Himalayas jobs
+    Himalayas(PlatformListArgs),
 }
 
 #[derive(Args)]
@@ -264,6 +266,8 @@ pub enum UpdatePlatform {
     Jobicy,
     /// Fetch Remote OK jobs
     Remoteok,
+    /// Fetch Himalayas jobs
+    Himalayas,
     /// Fetch every ATS board listed by the data repo
     Ats,
 }

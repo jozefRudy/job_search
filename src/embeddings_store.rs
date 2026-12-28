@@ -523,6 +523,9 @@ mod tests {
             Platform::Remoteok => Data::Remoteok {
                 detail: crate::models::RemoteokJobDetail::default(),
             },
+            Platform::Himalayas => Data::Himalayas {
+                detail: crate::models::HimalayasJobDetail::default(),
+            },
             Platform::Greenhouse => Data::Greenhouse {
                 detail: crate::models::AtsJobDetail::default(),
             },

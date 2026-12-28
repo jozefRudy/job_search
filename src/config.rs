@@ -99,6 +99,7 @@ pub struct Providers {
     pub remoterocketship: ProviderConfig,
     pub jobicy: ProviderConfig,
     pub remoteok: ProviderConfig,
+    pub himalayas: ProviderConfig,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -168,6 +169,13 @@ impl Settings {
                 },
                 remoteok: ProviderConfig {
                     urls: vec!["https://remoteok.com/api".to_string()],
+                },
+                himalayas: ProviderConfig {
+                    urls: vec![
+                        "https://himalayas.app/jobs/rust?salary=100000&currency=USD&salary-required=true".to_string(),
+                        "https://himalayas.app/jobs/dot-net?salary=100000&currency=USD&salary-required=true".to_string(),
+                        "https://himalayas.app/jobs/python?salary=100000&currency=USD&salary-required=true".to_string(),
+                    ],
                 },
             },
         }

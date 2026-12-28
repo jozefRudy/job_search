@@ -216,6 +216,9 @@ export function JobDetailContent(props: { job: Job }) {
       <Show when={j.platform === "remoteok"}>
         <RemoteokDetail job={j} />
       </Show>
+      <Show when={j.platform === "himalayas"}>
+        <HimalayasDetail job={j} />
+      </Show>
       <Show when={isAts(j.raw)}>
         <AtsDetail job={j} />
       </Show>
@@ -633,6 +636,47 @@ export function RemoteokDetail(props: { job: Job }) {
               }
             />
             <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />
+          </DetailList>
+          <Show when={d.description} keyed>
+            {(text) => <MarkdownDescription label="Description" text={text} />}
+          </Show>
+        </Stack>
+      </div>
+    </div>
+  );
+}
+
+export function HimalayasDetail(props: { job: Job }) {
+  const raw = props.job.raw;
+  if (raw.platform !== "himalayas") return null;
+  const d = raw.detail;
+  return (
+    <div class="card bg-base-200">
+      <div class="card-body">
+        <h3 class="card-title text-lg">Details</h3>
+        <Stack gap="sm">
+          <DetailList>
+            <DetailRow label="Company" value={d.company} />
+            <DetailRow
+              label="Location restrictions"
+              value={d.location_restrictions.join(", ")}
+            />
+            <DetailRow label="Job type" value={d.employment_type.join(", ")} />
+            <DetailRow
+              label="Experience"
+              value={
+                d.experience_months != null
+                  ? `${Math.round(d.experience_months / 12)}+ yrs`
+                  : undefined
+              }
+            />
+            <DetailRow label="Salary" value={d.salary} />
+            <DetailRow label="Categories" value={d.categories.join(", ")} />
+            <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />
+            <DetailRow
+              label="Expires"
+              value={d.expiry_date ? fmtRelative(d.expiry_date) : undefined}
+            />
           </DetailList>
           <Show when={d.description} keyed>
             {(text) => <MarkdownDescription label="Description" text={text} />}

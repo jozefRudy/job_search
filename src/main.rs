@@ -18,6 +18,7 @@ use jobsearch::{
         PlatformClient,
         efinancialcareers::EfinancialcareersScraper,
         hackernews::{ALGOLIA_URL, HackerNewsScraper},
+        himalayas::HimalayasScraper,
         jobicy::JobicyScraper,
         justjoin::JustjoinScraper,
         linkedin::LinkedInScraper,
@@ -249,6 +250,10 @@ async fn cmd_update(
             Box::new(RemoteokScraper::new(lang)),
             url_strs(&settings.providers.remoteok.urls),
         ),
+        UpdatePlatform::Himalayas => (
+            Box::new(HimalayasScraper::new(lang)),
+            url_strs(&settings.providers.himalayas.urls),
+        ),
     };
     update_urls(db, browser, settings, &urls, scraper.as_ref()).await?;
     Ok(())
@@ -358,6 +363,9 @@ fn target_query(target: ListTarget) -> (JobFilter, Sort, Option<String>) {
         ListTarget::Jobicy(args) => common_query(args.common, args.sort, Some(Platform::Jobicy)),
         ListTarget::Remoteok(args) => {
             common_query(args.common, args.sort, Some(Platform::Remoteok))
+        }
+        ListTarget::Himalayas(args) => {
+            common_query(args.common, args.sort, Some(Platform::Himalayas))
         }
     }
 }

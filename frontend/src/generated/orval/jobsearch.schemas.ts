@@ -277,6 +277,30 @@ export interface RemoteokJobDetail {
 }
 
 /**
+ * Full detail from a Himalayas public job page JSON-LD.
+ */
+export interface HimalayasJobDetail {
+  categories: string[];
+  company: string;
+  /** @nullable */
+  company_logo?: string | null;
+  company_slug: string;
+  description: string;
+  employment_type: string[];
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  experience_months?: number | null;
+  /** @nullable */
+  expiry_date?: string | null;
+  location_restrictions: string[];
+  posted_at: string;
+  /** @nullable */
+  salary?: string | null;
+}
+
+/**
  * Provider-agnostic detail for manually added jobs.
  */
 export interface OtherJobDetail {
@@ -325,6 +349,9 @@ export type Data = {
   detail: RemoteokJobDetail;
   platform: 'remoteok';
 } | {
+  detail: HimalayasJobDetail;
+  platform: 'himalayas';
+} | {
   detail: AtsJobDetail;
   platform: 'greenhouse';
 } | {
@@ -354,6 +381,7 @@ export const Platform = {
   justjoin: 'justjoin',
   jobicy: 'jobicy',
   remoteok: 'remoteok',
+  himalayas: 'himalayas',
   greenhouse: 'greenhouse',
   ashby: 'ashby',
   lever: 'lever',
