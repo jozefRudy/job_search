@@ -248,7 +248,7 @@ async fn cmd_update(
         ),
         UpdatePlatform::Remoteok => (
             Box::new(RemoteokScraper::new(lang)),
-            url_strs(&settings.providers.remoteok.urls),
+            vec![jobsearch::platforms::remoteok::API_URL],
         ),
         UpdatePlatform::Himalayas => (
             Box::new(HimalayasScraper::new(lang)),

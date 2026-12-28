@@ -14,6 +14,7 @@ use serde::Deserialize;
 use std::time::Duration;
 use tokio::time::sleep;
 
+pub const API_URL: &str = "https://remoteok.com/api";
 const MAX_JOB_AGE_DAYS: i64 = 31;
 const USER_AGENT: &str = "Mozilla/5.0 (compatible; JobSearch/1.0)";
 
