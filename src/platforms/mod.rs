@@ -47,6 +47,7 @@ pub mod justjoin;
 pub mod linkedin;
 pub mod nofluffjobs;
 pub mod reddit;
+pub mod remoteok;
 pub mod remoterocketship;
 pub mod upwork;
 pub mod wellfound;

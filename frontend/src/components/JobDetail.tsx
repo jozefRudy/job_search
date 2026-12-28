@@ -213,6 +213,9 @@ export function JobDetailContent(props: { job: Job }) {
       <Show when={j.platform === "jobicy"}>
         <JobicyDetail job={j} />
       </Show>
+      <Show when={j.platform === "remoteok"}>
+        <RemoteokDetail job={j} />
+      </Show>
       <Show when={isAts(j.raw)}>
         <AtsDetail job={j} />
       </Show>
@@ -594,6 +597,43 @@ export function JobicyDetail(props: { job: Job }) {
           <Show when={d.excerpt} keyed>
             {(text) => <DetailRow label="Excerpt" value={text} />}
           </Show>
+          <Show when={d.description} keyed>
+            {(text) => <MarkdownDescription label="Description" text={text} />}
+          </Show>
+        </Stack>
+      </div>
+    </div>
+  );
+}
+
+export function RemoteokDetail(props: { job: Job }) {
+  const raw = props.job.raw;
+  if (raw.platform !== "remoteok") return null;
+  const d = raw.detail;
+  return (
+    <div class="card bg-base-200">
+      <div class="card-body">
+        <h3 class="card-title text-lg">Details</h3>
+        <Stack gap="sm">
+          <DetailList>
+            <DetailRow label="Company" value={d.company} />
+            <DetailRow label="Location" value={d.location} />
+            <DetailRow label="Salary" value={d.salary} />
+            <DetailRow
+              label="Source"
+              value={
+                <a
+                  class="link link-primary"
+                  href="https://remoteok.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Remote OK
+                </a>
+              }
+            />
+            <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />
+          </DetailList>
           <Show when={d.description} keyed>
             {(text) => <MarkdownDescription label="Description" text={text} />}
           </Show>

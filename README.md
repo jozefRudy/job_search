@@ -19,6 +19,7 @@ Supported providers:
 - [JustJoin.it](https://justjoin.it/)
 - [RemoteRocketship](https://www.remoterocketship.com/)
 - [Jobicy](https://jobicy.com/)
+- [Remote OK](https://remoteok.com/)
 - ATS boards: [Greenhouse](https://www.greenhouse.com/), [Ashby](https://www.ashbyhq.com/), [Lever](https://www.lever.co/) - every company (board) in the [jobseek](https://github.com/colophon-group/jobseek) repo
 
 ## Installation
@@ -87,6 +88,7 @@ jobsearch update wellfound
 jobsearch update justjoin
 jobsearch update remoterocketship
 jobsearch update jobicy
+jobsearch update remoteok
 jobsearch update ats # greenhouse, ashby, lever
 ```
 

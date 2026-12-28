@@ -98,6 +98,7 @@ pub struct Providers {
     pub justjoin: ProviderConfig,
     pub remoterocketship: ProviderConfig,
     pub jobicy: ProviderConfig,
+    pub remoteok: ProviderConfig,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -164,6 +165,9 @@ impl Settings {
                 },
                 jobicy: ProviderConfig {
                     urls: vec!["https://jobicy.com/api/v2/remote-jobs?count=50&geo=europe&industry=engineering,data-science,cybersecurity,qa-testing".to_string()],
+                },
+                remoteok: ProviderConfig {
+                    urls: vec!["https://remoteok.com/api".to_string()],
                 },
             },
         }

@@ -685,6 +685,9 @@ mod tests {
             Platform::Jobicy => Data::Jobicy {
                 detail: crate::models::JobicyJobDetail::default(),
             },
+            Platform::Remoteok => Data::Remoteok {
+                detail: crate::models::RemoteokJobDetail::default(),
+            },
             Platform::Greenhouse => Data::Greenhouse {
                 detail: crate::models::AtsJobDetail::default(),
             },

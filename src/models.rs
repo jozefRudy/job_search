@@ -25,6 +25,7 @@ pub enum Data {
     Remoterocketship { detail: RemoterocketshipJobDetail },
     Justjoin { detail: JustjoinJobDetail },
     Jobicy { detail: JobicyJobDetail },
+    Remoteok { detail: RemoteokJobDetail },
     Greenhouse { detail: AtsJobDetail },
     Ashby { detail: AtsJobDetail },
     Lever { detail: AtsJobDetail },
@@ -47,6 +48,7 @@ impl Data {
             Data::Remoterocketship { detail } => Some(detail.company.clone()),
             Data::Justjoin { detail } => Some(detail.company.clone()),
             Data::Jobicy { detail } => Some(detail.company.clone()),
+            Data::Remoteok { detail } => Some(detail.company.clone()),
             Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
                 Some(detail.company.clone())
             }
@@ -155,6 +157,20 @@ pub struct JobicyJobDetail {
     pub description: String,
     pub posted_at: DateTime<Utc>,
     pub expiry_date: Option<DateTime<Utc>>,
+}
+
+/// Full detail from a Remote OK public API job.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema)]
+pub struct RemoteokJobDetail {
+    pub company: String,
+    pub company_logo: Option<String>,
+    pub location: String,
+    pub tags: Vec<String>,
+    pub slug: String,
+    pub description: String,
+    pub salary: Option<String>,
+    pub apply_url: String,
+    pub posted_at: DateTime<Utc>,
 }
 
 /// Full detail of a Work at a Startup (Y Combinator) job from the Algolia
@@ -404,6 +420,7 @@ pub enum Platform {
     Remoterocketship,
     Justjoin,
     Jobicy,
+    Remoteok,
     Greenhouse,
     Ashby,
     Lever,
@@ -424,6 +441,7 @@ impl fmt::Display for Platform {
             Platform::Remoterocketship => write!(f, "remoterocketship"),
             Platform::Justjoin => write!(f, "justjoin"),
             Platform::Jobicy => write!(f, "jobicy"),
+            Platform::Remoteok => write!(f, "remoteok"),
             Platform::Greenhouse => write!(f, "greenhouse"),
             Platform::Ashby => write!(f, "ashby"),
             Platform::Lever => write!(f, "lever"),
@@ -446,6 +464,7 @@ impl From<String> for Platform {
             "remoterocketship" => Platform::Remoterocketship,
             "justjoin" => Platform::Justjoin,
             "jobicy" => Platform::Jobicy,
+            "remoteok" => Platform::Remoteok,
             "greenhouse" => Platform::Greenhouse,
             "ashby" => Platform::Ashby,
             "lever" => Platform::Lever,
@@ -634,6 +653,10 @@ pub fn advert_text(title: &str, raw: &Data) -> String {
         Data::Jobicy { detail } => {
             append(&detail.description);
             append(&detail.industry.join(", "));
+        }
+        Data::Remoteok { detail } => {
+            append(&detail.description);
+            append(&detail.tags.join(", "));
         }
         Data::Greenhouse { detail } | Data::Ashby { detail } | Data::Lever { detail } => {
             append(&detail.description);

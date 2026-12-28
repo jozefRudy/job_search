@@ -99,6 +99,8 @@ pub enum ListTarget {
     Remoterocketship(PlatformListArgs),
     /// List Jobicy jobs
     Jobicy(PlatformListArgs),
+    /// List Remote OK jobs
+    Remoteok(PlatformListArgs),
 }
 
 #[derive(Args)]
@@ -260,6 +262,8 @@ pub enum UpdatePlatform {
     Remoterocketship,
     /// Fetch Jobicy jobs
     Jobicy,
+    /// Fetch Remote OK jobs
+    Remoteok,
     /// Fetch every ATS board listed by the data repo
     Ats,
 }

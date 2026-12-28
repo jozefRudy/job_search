@@ -23,6 +23,7 @@ use jobsearch::{
         linkedin::LinkedInScraper,
         nofluffjobs::NoFluffJobsScraper,
         reddit::RedditScraper,
+        remoteok::RemoteokScraper,
         remoterocketship::RemoterocketshipScraper,
         upwork::UpworkScraper,
         wellfound::WellfoundScraper,
@@ -244,6 +245,10 @@ async fn cmd_update(
             Box::new(JobicyScraper::new(lang)),
             url_strs(&settings.providers.jobicy.urls),
         ),
+        UpdatePlatform::Remoteok => (
+            Box::new(RemoteokScraper::new(lang)),
+            url_strs(&settings.providers.remoteok.urls),
+        ),
     };
     update_urls(db, browser, settings, &urls, scraper.as_ref()).await?;
     Ok(())
@@ -351,6 +356,9 @@ fn target_query(target: ListTarget) -> (JobFilter, Sort, Option<String>) {
             common_query(args.common, args.sort, Some(Platform::Remoterocketship))
         }
         ListTarget::Jobicy(args) => common_query(args.common, args.sort, Some(Platform::Jobicy)),
+        ListTarget::Remoteok(args) => {
+            common_query(args.common, args.sort, Some(Platform::Remoteok))
+        }
     }
 }
 
