@@ -77,13 +77,6 @@ struct RawLocationRequirement {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct RawExperienceRequirements {
-    #[serde(default)]
-    months_of_experience: Option<u32>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
 struct RawSalaryRange {
     #[serde(default)]
     min_value: Option<f64>,
@@ -124,8 +117,6 @@ pub struct RawHimalayasJob {
     hiring_organization: Option<RawHiringOrganization>,
     #[serde(default)]
     applicant_location_requirements: Option<OneOrMany<RawLocationRequirement>>,
-    #[serde(default)]
-    experience_requirements: Option<RawExperienceRequirements>,
     #[serde(default)]
     base_salary: Option<RawBaseSalary>,
 }
@@ -251,10 +242,6 @@ pub fn raw_to_job(card: &RawHimalayasCard, raw: &RawHimalayasJob) -> NewJob {
         .and_then(|org| logo_url(org.logo.as_ref()));
     let employment_type = employment_types(raw.employment_type.clone());
     let location_restrictions = location_restrictions(raw.applicant_location_requirements.clone());
-    let experience_months = raw
-        .experience_requirements
-        .as_ref()
-        .and_then(|req| req.months_of_experience);
     let budget = salary_text(raw.base_salary.as_ref());
     let description = raw.description.trim().to_string();
     let title = if raw.title.trim().is_empty() {
@@ -277,7 +264,6 @@ pub fn raw_to_job(card: &RawHimalayasCard, raw: &RawHimalayasJob) -> NewJob {
                 company_logo,
                 location_restrictions,
                 employment_type,
-                experience_months,
                 salary: budget,
                 categories: card.tags.clone(),
                 description,
@@ -489,10 +475,6 @@ mod tests {
         "applicantLocationRequirements": [
             {"@type": "Country", "name": "United States"}
         ],
-        "experienceRequirements": {
-            "@type": "OccupationalExperienceRequirements",
-            "monthsOfExperience": 36
-        },
         "baseSalary": {
             "@type": "MonetaryAmount",
             "currency": "USD",
@@ -539,7 +521,6 @@ mod tests {
         );
         assert_eq!(detail.location_restrictions, vec!["United States"]);
         assert_eq!(detail.employment_type, vec!["Full Time"]);
-        assert_eq!(detail.experience_months, Some(36));
         assert_eq!(detail.salary.as_deref(), Some("54400 - 205800 USD"));
         assert_eq!(detail.categories, vec!["Security", "Consultant"]);
         assert_eq!(detail.description, "Build secure agentic identity systems.");

@@ -287,11 +287,6 @@ export interface HimalayasJobDetail {
   company_slug: string;
   description: string;
   employment_type: string[];
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  experience_months?: number | null;
   /** @nullable */
   expiry_date?: string | null;
   location_restrictions: string[];

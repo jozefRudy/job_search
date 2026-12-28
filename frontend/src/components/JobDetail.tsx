@@ -662,14 +662,6 @@ export function HimalayasDetail(props: { job: Job }) {
               value={d.location_restrictions.join(", ")}
             />
             <DetailRow label="Job type" value={d.employment_type.join(", ")} />
-            <DetailRow
-              label="Experience"
-              value={
-                d.experience_months != null
-                  ? `${Math.round(d.experience_months / 12)}+ yrs`
-                  : undefined
-              }
-            />
             <DetailRow label="Salary" value={d.salary} />
             <DetailRow label="Categories" value={d.categories.join(", ")} />
             <DetailRow label="Posted" value={fmtRelative(d.posted_at)} />

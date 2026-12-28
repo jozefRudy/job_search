@@ -183,7 +183,6 @@ pub struct HimalayasJobDetail {
     pub company_logo: Option<String>,
     pub location_restrictions: Vec<String>,
     pub employment_type: Vec<String>,
-    pub experience_months: Option<u32>,
     pub salary: Option<String>,
     pub categories: Vec<String>,
     pub description: String,
